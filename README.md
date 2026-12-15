@@ -23,8 +23,11 @@ Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulat
 - No additional dependencies
 
 ![alt text](images/LevelOfDetail.png "level of detail selection")
-
 ![alt text](images/LoadingScreen.png "loading indicator")
+![alt text](images/Full.png "Full")
+![alt text](images/Details.png "Details")
+![alt text](images/Furniture.png "Furniture")
+![alt text](images/FloorPlan.png "Floor")
 
 ## Installation
 

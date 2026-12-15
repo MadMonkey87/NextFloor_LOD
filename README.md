@@ -1,11 +1,35 @@
 # NextFloor_LOD
 
-Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.0 frontend. Version 1.0.0 is the initial public release candidate. It has not yet been published on GitHub or HACS.
+Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.3 frontend. Version 1.0.0 is the initial public release candidate.
+
+## Features
+
+- Four detail levels: Floorplan, Furniture, Details and Full (custom 3d models)
+- Dropdown replacing the native floorplan toggle
+- Automatic Level of Detail (LOD) management
+- Reuse of native NextFloor simplified geometry
+- Support for custom LOD geometry and GLB models
+- Automatic object classification with configurable overrides
+- Room- and floor-aware lazy loading of detailed models
+- Configurable concurrent model downloads
+- Automatic retry of failed downloads
+- Loading progress indicator
+- Optimized geometry updates through batching
+- Optional external JSON configuration with JSON schema validation
+- Runtime diagnostics and loading statistics
+- Automatic compatibility checks and fallback to the native viewer
+- English and German localization
+- No modifications to existing floor plans or model files
+- No additional dependencies
+
+![alt text](images/LevelOfDetail.png "level of detail selection")
+
+![alt text](images/LoadingScreen.png "loading indicator")
 
 ## Installation
 
 1. Copy `NextFloor_LOD_v1.0.0.js` to Home Assistant's `/config/www/` directory.
-2. Disable older versions of the extension and enable `/local/NextFloor_LOD_v1.0.0.js` in NextFloor.
+2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.0.0.js` in NextFloor.
 3. Hard-reload the page. Do not run multiple versions concurrently.
 
 ### Updating from a development build
@@ -71,7 +95,7 @@ A matching config rule must reference the geometry. The JSON schemas in `schemas
 
 ## Compatibility and recovery
 
-The plugin uses NextFloor's private viewer hooks. Frontend version 0.39.0 is tested; other versions are enabled automatically if the required hooks exist and can be patched. An untested version produces a console warning once per version and is marked unverified in diagnostics. If the version is unavailable, the same capability checks apply. Only confirmed incompatible versions or failed capability checks prevent activation. Passing the checks does not guarantee compatibility.
+The plugin uses NextFloor's private viewer hooks. On a recognized frontend version other than 0.39.0, it leaves the native view alone by default. If the version is not available, it checks required methods and reports an unverified version. Advanced users may opt in with `compatibility.allowUntestedVersion: true`; this does not guarantee compatibility.
 
 Recoverable patch errors restore the native viewer methods and controls. Source requests that reject or return null are retried once by default after 500 ms, before NextFloor caches the result. Malformed GLBs are not retried. Reload after exhausted failures, because NextFloor caches negative results.
 

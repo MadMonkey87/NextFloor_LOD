@@ -27,8 +27,5 @@
     "rebuildBatchMs": 70,
     "downloadRetries": 1,
     "retryDelayMs": 500
-  },
-  "compatibility": {
-    "allowUntestedVersion": false
   }
 }

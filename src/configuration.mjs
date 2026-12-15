@@ -12,7 +12,6 @@ export function defaultConfiguration(){
   ...Object.fromEntries(RULES.map(k=>[k,[]])),
   defaultFurnitureRule:null,defaultColor:"#55585b",
   lazyLoading:{enabled:true,rooms:true,dimmedFloors:true,showProgress:true,pendingTimeoutSeconds:90},
-  compatibility:{allowUntestedVersion:false},
   performance:{maxConcurrentDownloads:4,rebuildBatchMs:70,downloadRetries:1,retryDelayMs:500}};
 }
 export function defaultGeometry(){return {schemaVersion:1,geometries:{}};}
@@ -32,7 +31,6 @@ export function configure(c=defaultConfiguration(),g=defaultGeometry()){
  const classification=c.classification??"auto";
  const defaults=defaultConfiguration();
  const next={...defaults,...c,classification,
-  compatibility:{...defaults.compatibility,...c.compatibility},
   performance:{...defaults.performance,...c.performance},
   lazyLoading:{...defaults.lazyLoading,...c.lazyLoading}};
  // Copy assignment maps so the runtime does not mutate caller-owned maps.

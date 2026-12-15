@@ -12,7 +12,7 @@ for(const [bad,pattern] of [
  [{schemaVersion:1,performance:{downloadRetries:4}},/downloadRetries/],
  [{schemaVersion:1,performance:{downloadRetries:1.5}},/downloadRetries/],
  [{schemaVersion:1,lazyLoading:{showProgres:true}},/showProgres/],
- [{schemaVersion:1,compatibility:{allowUntestedVersion:"true"}},/allowUntestedVersion/],
+ [{schemaVersion:1,compatibility:{}},/unknown property compatibility/],
  [{schemaVersion:1,levelRules:[{idPattern:"[",level:"details"}]},/regular expression/],
  [{schemaVersion:1,meshReplacements:[{id:"x"}]},/missing mesh/]
 ])assert.throws(()=>configure(bad),pattern);

@@ -71,7 +71,7 @@ A matching config rule must reference the geometry. The JSON schemas in `schemas
 
 ## Compatibility and recovery
 
-The plugin uses NextFloor's private viewer hooks. On a recognized frontend version other than 0.39.0, it leaves the native view alone by default. If the version is not available, it checks required methods and reports an unverified version. Advanced users may opt in with `compatibility.allowUntestedVersion: true`; this does not guarantee compatibility.
+The plugin uses NextFloor's private viewer hooks. Frontend version 0.39.0 is tested; other versions are enabled automatically if the required hooks exist and can be patched. An untested version produces a console warning once per version and is marked unverified in diagnostics. If the version is unavailable, the same capability checks apply. Only confirmed incompatible versions or failed capability checks prevent activation. Passing the checks does not guarantee compatibility.
 
 Recoverable patch errors restore the native viewer methods and controls. Source requests that reject or return null are retried once by default after 500 ms, before NextFloor caches the result. Malformed GLBs are not retried. Reload after exhausted failures, because NextFloor caches negative results.
 

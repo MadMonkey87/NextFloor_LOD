@@ -1,0 +1,106 @@
+# NextFloor_LOD
+
+Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.0 frontend. Version 1.0.0 is the initial public release candidate. It has not yet been published on GitHub or HACS.
+
+## Installation
+
+1. Copy `NextFloor_LOD_v1.0.0.js` to Home Assistant's `/config/www/` directory.
+2. Disable older versions of the extension and enable `/local/NextFloor_LOD_v1.0.0.js` in NextFloor.
+3. Hard-reload the page. Do not run multiple versions concurrently.
+
+### Updating from a development build
+
+Disable the previous extension before installing this release. Custom configurations must use the filenames and canonical mode values documented below. Existing house plans, packs and GLB assets can be retained if their optional mode metadata uses the canonical values. Select your preferred display level again if needed.
+
+## Display levels
+
+| Mode | Description |
+| --- | --- |
+| `floorplan` | Architecture, fixed kitchen and bathroom fixtures. |
+| `furniture` | Also shows furniture using simplified geometry. |
+| `details` | Also shows accessories, devices and vehicles using simplified geometry. |
+| `full` | Original models within the current focus; outside it, lazy loading may retain simplified geometry. |
+
+The UI follows Home Assistant's language, or the browser language when HA does not expose one. German and English translations are provided, with English as the fallback. Set `language` explicitly to `de` or `en` to override automatic language selection.
+
+Native NextFloor geometry and existing pack fallback parts are reused when available. Imported objects without suitable fallback geometry use basic boxes. Classification uses native types, pack metadata and common object or mesh names. It is heuristic, not semantic GLB analysis. Unknown objects default to Details and may need explicit overrides.
+
+## Optional configuration
+
+The JavaScript file is sufficient for a new installation. Copy the example JSON files, remove `.example` from their filenames, and put them in `/config/www/` only if you need custom rules:
+
+- `NextFloor_LOD.config.json`
+- `NextFloor_LOD.geometry.json` (only needed for custom box geometries).
+
+Example configuration:
+
+```json
+{
+  "schemaVersion": 1,
+  "classification": "auto",
+  "language": "auto",
+  "objectLevels": { "desk_1": "furniture" },
+  "typeLevels": { "lamp_floor": "details" },
+  "meshLevels": { "my_camera": "full" },
+  "performance": {
+    "maxConcurrentDownloads": 4,
+    "rebuildBatchMs": 70,
+    "downloadRetries": 1,
+    "retryDelayMs": 500
+  }
+}
+```
+
+- `classification: "auto"`: automatic rules for objects without an explicit assignment.
+- `classification: "explicit"`: use explicit assignments and configured rules; unassigned objects default to Details.
+- Assignment priority: exact object ID > type > mesh > kind > explicit rules > item metadata > automatic classification or explicit default. Actual staircases, items that create holes, and explicit structural rules take precedence.
+- Canonical mode values: `floorplan`, `furniture`, `details`, `full`. Use these values in configuration and optional object/pack metadata.
+- Additional configuration fields: `kindByType`, `kindByMesh`, `kindLevels`, `structuralRules`, `levelRules`, `fallbackRules`, `meshReplacements`, `defaultFurnitureRule`, `defaultColor`, `lazyLoading` and `performance`.
+- Custom geometry parts are normalized boxes: `[x,z,w,d,y,h,"#rrggbb"]`. The x/z offsets are relative to the object's center, y to its base, and w/d/h to the object's dimensions. For example:
+
+```json
+{
+  "schemaVersion": 1,
+  "geometries": {
+    "custom_table": [[0, 0, 1, 1, 0.92, 0.08, "#79552f"]]
+  }
+}
+```
+
+A matching config rule must reference the geometry. The JSON schemas in `schemas/` support VS Code and other compatible editors. Strict validation rejects unknown fields and invalid values. Invalid configuration leaves the native view active rather than silently overriding settings.
+
+## Compatibility and recovery
+
+The plugin uses NextFloor's private viewer hooks. On a recognized frontend version other than 0.39.0, it leaves the native view alone by default. If the version is not available, it checks required methods and reports an unverified version. Advanced users may opt in with `compatibility.allowUntestedVersion: true`; this does not guarantee compatibility.
+
+Recoverable patch errors restore the native viewer methods and controls. Source requests that reject or return null are retried once by default after 500 ms, before NextFloor caches the result. Malformed GLBs are not retried. Reload after exhausted failures, because NextFloor caches negative results.
+
+### Diagnostics
+
+Run `NextFloorLODStatus()` in the browser console to inspect compatibility, current mode, model loading, retry statistics, rebuild statistics and per-floor classification counts. Keys and mode values are in English.
+
+Run `NextFloorLODDisable()` to restore the native view and controls for current viewers. To disable the extension permanently, deactivate it in NextFloor and reload the page.
+
+## Development
+
+Node.js 22+; no npm dependencies.
+
+- `npm run build`: generates the single installable JS and both editor schemas from the ES modules in `src/`. Edit the source files, not the generated output.
+- `npm test`: portable test suites covering configuration/schema, classification, controls, startup, localization, retries and native fallback. GitHub Actions workflow included.
+- `npm run benchmark`: synthetic 1,000-object CPU classification and box-generation benchmark; it does not measure FPS, GPU, GLB load time or actual render cost.
+
+Source code, documentation, diagnostics and configuration use English. Translations and multilingual model-name matching are maintained in the localization module.
+
+## Limitations and release status
+
+- Development builds were tested internally against NextFloor's compiled geometry and GLB loader with mock DOM controls. A live Home Assistant/browser smoke test is still required.
+- NextFloor private viewer hooks and panel controls are version-dependent; support for other NextFloor versions is not guaranteed.
+- The package contains no private house plans, furniture packs or GLBs.
+- Before a public GitHub release: complete a live smoke test and check distribution/compatibility with the NextFloor maintainer.
+
+
+## License
+
+[MIT](LICENSE) — Copyright (c) 2026 Philippe Wechsler.
+
+NextFloor_LOD is an independent extension for [NextFloor](https://github.com/therealMRBK/NextFloor), which is also licensed under the MIT License. NextFloor is a separate project and is not bundled with this extension. The license here applies to the plugin code and documentation, not to users' 3D models, house plans or other third-party assets.

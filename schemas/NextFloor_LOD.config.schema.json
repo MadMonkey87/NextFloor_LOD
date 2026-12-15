@@ -26,17 +26,6 @@
       ],
       "description": "Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."
     },
-    "compatibility": {
-      "type": "object",
-      "properties": {
-        "allowUntestedVersion": {
-          "type": "boolean",
-          "default": false,
-          "description": "Opt in to untested NextFloor versions after checking the release; required for known version mismatches."
-        }
-      },
-      "additionalProperties": false
-    },
     "lazyLoading": {
       "type": "object",
       "properties": {

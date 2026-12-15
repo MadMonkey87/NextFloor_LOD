@@ -62,7 +62,6 @@ export const CONFIG_SCHEMA={
   $schema:{type:"string",description:"Optional editor schema URI."},
   schemaVersion:{const:1},language:{enum:["auto","de","en"],default:"auto"},
   classification:{enum:["auto","explicit"],description:"Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."},
-  compatibility:object({allowUntestedVersion:bool(false,"Opt in to untested NextFloor versions after checking the release; required for known version mismatches.")}),
   lazyLoading:object({
    enabled:bool(true,"Limit GLBs to visible/focused floors and rooms."),
    rooms:bool(true,"Defer unfocused rooms."),dimmedFloors:bool(true,"Use LOD on dimmed floors."),
@@ -150,7 +149,6 @@ export function defaultConfiguration(){
   ...Object.fromEntries(RULES.map(k=>[k,[]])),
   defaultFurnitureRule:null,defaultColor:"#55585b",
   lazyLoading:{enabled:true,rooms:true,dimmedFloors:true,showProgress:true,pendingTimeoutSeconds:90},
-  compatibility:{allowUntestedVersion:false},
   performance:{maxConcurrentDownloads:4,rebuildBatchMs:70,downloadRetries:1,retryDelayMs:500}};
 }
 export function defaultGeometry(){return {schemaVersion:1,geometries:{}};}
@@ -170,7 +168,6 @@ export function configure(c=defaultConfiguration(),g=defaultGeometry()){
  const classification=c.classification??"auto";
  const defaults=defaultConfiguration();
  const next={...defaults,...c,classification,
-  compatibility:{...defaults.compatibility,...c.compatibility},
   performance:{...defaults.performance,...c.performance},
   lazyLoading:{...defaults.lazyLoading,...c.lazyLoading}};
  // Copy assignment maps so the runtime does not mutate caller-owned maps.
@@ -184,6 +181,15 @@ export function configure(c=defaultConfiguration(),g=defaultGeometry()){
 
 // --- compatibility ---
 export const blockedViewers=new WeakMap();
+// Add exact frontend versions only after an incompatibility is confirmed.
+const KNOWN_INCOMPATIBLE_VERSIONS=new Set();
+const warnedVersions=new Set();
+export function warnUntestedVersion(compatibility){
+ const {ok,version,verifiedVersion,testedVersion}=compatibility;
+ if(!ok||!version||verifiedVersion||warnedVersions.has(version))return;
+ warnedVersions.add(version);
+ console.warn(LOG,"Untested NextFloor version "+version+" (tested "+testedVersion+"). Required hooks are available; continuing with LOD enabled.");
+}
 export function parentHost(el){
  let node=el,seen=new Set();
  while(node&&!seen.has(node)){
@@ -217,7 +223,7 @@ export function checkCompatibility(v,component=null){
  const result=(ok,reason=null)=>({ok,reason,version,testedVersion:TESTED_VERSION,verifiedVersion:version===TESTED_VERSION});
  if(!config)return result(false,"LOD configuration not loaded");
  if(!v||typeof v!=="object")return result(false,"No NextFloor viewer");
- if(version&&version!==TESTED_VERSION&&!config.compatibility.allowUntestedVersion)return result(false,"Untested NextFloor version "+version+" (tested "+TESTED_VERSION+")");
+ if(KNOWN_INCOMPATIBLE_VERSIONS.has(version))return result(false,"Known incompatible NextFloor version "+version);
  if(!Object.isExtensible(v)&&!v[VIEW])return result(false,"NextFloor viewer is not extensible");
  for(const key of requiredMethods)if(typeof v[key]!=="function")return result(false,"Required NextFloor hook missing: "+key);
  for(const key of patchMethods)if(typeof v[key]==="function"&&!writable(v,key))return result(false,"NextFloor hook is not writable: "+key);
@@ -767,6 +773,7 @@ export function patchLiveViewer(v,packs,component=null){
   state.disposed=true;cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
   return dispose.apply(this,args);
  };
+ warnUntestedVersion(compatibility);
  return true;
  }catch(e){
   if(v[VIEW])disableViewer(v,errorMessage(e),false);else rememberBlocked(v,errorMessage(e),compatibility);
@@ -861,6 +868,7 @@ export function connect(el){
   if(!state.compatibility.version&&hostVersion(el)){
    state.compatibility=checkCompatibility(v,el);
    if(!state.compatibility.ok){disableViewer(v,state.compatibility.reason,true);return false;}
+   warnUntestedVersion(state.compatibility);
   }
   state.component=el;state.onProgress=progress=>showProgress(el,progress);
   state.onDisable=()=>{hideProgress(el);restorePanel(parentPanel(el),state.nativePlain);};

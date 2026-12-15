@@ -19,7 +19,6 @@ export const CONFIG_SCHEMA={
   $schema:{type:"string",description:"Optional editor schema URI."},
   schemaVersion:{const:1},language:{enum:["auto","de","en"],default:"auto"},
   classification:{enum:["auto","explicit"],description:"Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."},
-  compatibility:object({allowUntestedVersion:bool(false,"Opt in to untested NextFloor versions after checking the release; required for known version mismatches.")}),
   lazyLoading:object({
    enabled:bool(true,"Limit GLBs to visible/focused floors and rooms."),
    rooms:bool(true,"Defer unfocused rooms."),dimmedFloors:bool(true,"Use LOD on dimmed floors."),

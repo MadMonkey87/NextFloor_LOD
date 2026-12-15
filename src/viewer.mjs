@@ -1,6 +1,6 @@
 import {VIEW,MODES,normalizeMode,LOG,TESTED_VERSION,has} from "./constants.mjs";
 import {config} from "./configuration.mjs";
-import {blockedViewers,checkCompatibility,patchMethods} from "./compatibility.mjs";
+import {blockedViewers,checkCompatibility,patchMethods,warnUntestedVersion} from "./compatibility.mjs";
 import {createPackIndex,aliasFurniture,simplifiedParts,meshOf,levelFor,choose,replacementFallback} from "./classification.mjs";
 import {loadingScope,scopedChoice,focusLevel,withParked} from "./scope.mjs";
 import {enqueueDownload,downloadStatus,reportProgress} from "./downloads.mjs";
@@ -201,6 +201,7 @@ export function patchLiveViewer(v,packs,component=null){
   state.disposed=true;cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
   return dispose.apply(this,args);
  };
+ warnUntestedVersion(compatibility);
  return true;
  }catch(e){
   if(v[VIEW])disableViewer(v,errorMessage(e),false);else rememberBlocked(v,errorMessage(e),compatibility);

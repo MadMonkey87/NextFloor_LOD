@@ -29,6 +29,19 @@ for(const mode of ["floorplan","furniture","details","full","furniture"]){
  assert.equal(panel._prefs.plain,mode!=="full");
  syncPanel(panel);assert.equal(select().value,mode);
 }
+// A viewer can be attached before the host exposes its version.
+assert.equal(viewerStatus(view.viewer).compatibility.version,null);
+const versionWarnings=[],originalWarn=console.warn;
+try{
+ console.warn=(...args)=>versionWarnings.push(args.join(" "));
+ panel.data={frontendVersion:"0.40.0"};
+ syncPanel(panel);syncPanel(panel);
+ assert(viewerStatus(view.viewer).patched);
+ assert.equal(viewerStatus(view.viewer).compatibility.version,"0.40.0");
+ assert.equal(viewerStatus(view.viewer).compatibility.verifiedVersion,false);
+ assert.equal(select().value,"furniture");
+ assert.equal(versionWarnings.filter(s=>s.includes("Untested NextFloor version")).length,1);
+}finally{console.warn=originalWarn;}
 const p2=panelFactory();syncPanel(p2.panel);assert.equal(p2.select().value,"furniture");
 class View{
  constructor(){this.viewer=null;this.packs=[];}

@@ -1,0 +1,34 @@
+{
+  "$schema": "./schemas/NextFloor_LOD.config.schema.json",
+  "schemaVersion": 1,
+  "language": "auto",
+  "classification": "auto",
+  "kindByType": {},
+  "kindByMesh": {},
+  "kindLevels": {},
+  "objectLevels": {},
+  "typeLevels": {},
+  "meshLevels": {},
+  "structuralRules": [],
+  "levelRules": [],
+  "meshReplacements": [],
+  "fallbackRules": [],
+  "defaultFurnitureRule": null,
+  "defaultColor": "#55585b",
+  "lazyLoading": {
+    "enabled": true,
+    "rooms": true,
+    "dimmedFloors": true,
+    "showProgress": true,
+    "pendingTimeoutSeconds": 90
+  },
+  "performance": {
+    "maxConcurrentDownloads": 4,
+    "rebuildBatchMs": 70,
+    "downloadRetries": 1,
+    "retryDelayMs": 500
+  },
+  "compatibility": {
+    "allowUntestedVersion": false
+  }
+}

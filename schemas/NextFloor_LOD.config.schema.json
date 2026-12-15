@@ -1,0 +1,433 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "NextFloor LOD configuration v1",
+  "description": "Optional configuration for NextFloor_LOD.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor schema URI."
+    },
+    "schemaVersion": {
+      "const": 1
+    },
+    "language": {
+      "enum": [
+        "auto",
+        "de",
+        "en"
+      ],
+      "default": "auto"
+    },
+    "classification": {
+      "enum": [
+        "auto",
+        "explicit"
+      ],
+      "description": "Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."
+    },
+    "compatibility": {
+      "type": "object",
+      "properties": {
+        "allowUntestedVersion": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt in to untested NextFloor versions after checking the release; required for known version mismatches."
+        }
+      },
+      "additionalProperties": false
+    },
+    "lazyLoading": {
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Limit GLBs to visible/focused floors and rooms."
+        },
+        "rooms": {
+          "type": "boolean",
+          "default": true,
+          "description": "Defer unfocused rooms."
+        },
+        "dimmedFloors": {
+          "type": "boolean",
+          "default": true,
+          "description": "Use LOD on dimmed floors."
+        },
+        "showProgress": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show load progress."
+        },
+        "pendingTimeoutSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 600,
+          "default": 90,
+          "description": "Time before a model is marked delayed."
+        }
+      },
+      "additionalProperties": false
+    },
+    "performance": {
+      "type": "object",
+      "properties": {
+        "maxConcurrentDownloads": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16,
+          "default": 4,
+          "description": "Maximum concurrent source requests."
+        },
+        "rebuildBatchMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 500,
+          "default": 70,
+          "description": "Fixed rebuild batching window (0 disables)."
+        },
+        "downloadRetries": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3,
+          "default": 1,
+          "description": "Additional attempts for a failed source request, before NextFloor caches failure."
+        },
+        "retryDelayMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 10000,
+          "default": 500,
+          "description": "Initial delay before retry; doubles for each subsequent attempt."
+        }
+      },
+      "additionalProperties": false
+    },
+    "objectLevels": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "floorplan",
+          "furniture",
+          "details",
+          "full"
+        ],
+        "description": "Use floorplan, furniture, details or full."
+      }
+    },
+    "typeLevels": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "floorplan",
+          "furniture",
+          "details",
+          "full"
+        ],
+        "description": "Use floorplan, furniture, details or full."
+      }
+    },
+    "meshLevels": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "floorplan",
+          "furniture",
+          "details",
+          "full"
+        ],
+        "description": "Use floorplan, furniture, details or full."
+      }
+    },
+    "kindLevels": {
+      "type": "object",
+      "additionalProperties": {
+        "enum": [
+          "floorplan",
+          "furniture",
+          "details",
+          "full"
+        ],
+        "description": "Use floorplan, furniture, details or full."
+      }
+    },
+    "kindByType": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "kindByMesh": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "structuralRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "excludeIdPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "typePattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "meshPattern": {
+            "type": "string",
+            "format": "regex"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "levelRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "excludeIdPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "typePattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "meshPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "level": {
+            "enum": [
+              "floorplan",
+              "furniture",
+              "details",
+              "full"
+            ],
+            "description": "Use floorplan, furniture, details or full."
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "level"
+        ]
+      }
+    },
+    "meshReplacements": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "excludeIdPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "typePattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "meshPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "mesh": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^#[0-9a-fA-F]{6}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "mesh"
+        ]
+      }
+    },
+    "fallbackRules": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "floor": {
+            "type": "string",
+            "minLength": 1
+          },
+          "kind": {
+            "type": "string",
+            "minLength": 1
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "type": "string",
+            "minLength": 1
+          },
+          "idPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "excludeIdPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "typePattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "meshPattern": {
+            "type": "string",
+            "format": "regex"
+          },
+          "geometry": {
+            "type": "string",
+            "minLength": 1
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "lightColor": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          },
+          "lightIdPattern": {
+            "type": "string",
+            "format": "regex"
+          }
+        },
+        "additionalProperties": false
+      }
+    },
+    "defaultFurnitureRule": {
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "floor": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "type": {
+              "type": "string",
+              "minLength": 1
+            },
+            "idPattern": {
+              "type": "string",
+              "format": "regex"
+            },
+            "excludeIdPattern": {
+              "type": "string",
+              "format": "regex"
+            },
+            "typePattern": {
+              "type": "string",
+              "format": "regex"
+            },
+            "meshPattern": {
+              "type": "string",
+              "format": "regex"
+            }
+          },
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "defaultColor": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion"
+  ]
+}

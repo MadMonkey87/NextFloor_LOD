@@ -1,0 +1,19 @@
+name: Build and test
+on:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm run build
+      - run: git diff --exit-code -- NextFloor_LOD_v1.0.0.js schemas/
+      - run: npm test
+      - run: npm run benchmark

@@ -1,0 +1,14 @@
+{
+  "name": "nextfloor-lod",
+  "version": "1.0.0",
+  "license": "MIT",
+  "author": "Philippe Wechsler",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "benchmark": "node benchmark.mjs"
+  }
+}

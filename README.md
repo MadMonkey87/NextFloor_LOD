@@ -2,6 +2,9 @@
 
 Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.3 frontend. Version 1.0.0 is the initial public release candidate.
 
+As of now this is just a proof of concept. It works quiet well but it might break with newer next floor versions and I can only provide limited support.
+
+
 ## Features
 
 - Four detail levels: Floorplan, Furniture, Details and Full (custom 3d models)
@@ -122,8 +125,6 @@ Source code, documentation, diagnostics and configuration use English. Translati
 
 - Development builds were tested internally against NextFloor's compiled geometry and GLB loader with mock DOM controls. A live Home Assistant/browser smoke test is still required.
 - NextFloor private viewer hooks and panel controls are version-dependent; support for other NextFloor versions is not guaranteed.
-- The package contains no private house plans, furniture packs or GLBs.
-- Before a public GitHub release: complete a live smoke test and check distribution/compatibility with the NextFloor maintainer.
 
 
 ## License

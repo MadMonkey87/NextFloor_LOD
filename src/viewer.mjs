@@ -1,3 +1,4 @@
+import {outsideCamera,prepareCamera,watchCamera,stopCamera} from "./adaptive.mjs";
 import {VIEW,MODES,normalizeMode,LOG,TESTED_VERSION,has} from "./constants.mjs";
 import {config} from "./configuration.mjs";
 import {blockedViewers,checkCompatibility,patchMethods,warnUntestedVersion} from "./compatibility.mjs";
@@ -14,7 +15,7 @@ export function rememberBlocked(v,reason,compat=null){
 export function disableViewer(v,reason="Manually disabled",rebuildNative=true){
  const state=v?.[VIEW];
  if(!state||state.disabled)return false;
- state.disabled=true;state.disposed=true;setDemand(state,new Map());
+ state.disabled=true;state.disposed=true;stopCamera(state);setDemand(state,new Map());
  if(state.rebuildTimer!==null)clearTimeout(state.rebuildTimer);
  if(state.timer!==null)clearTimeout(state.timer);
  state.rebuildTimer=null;state.timer=null;state.onProgress=null;
@@ -67,7 +68,9 @@ export function patchLiveViewer(v,packs,component=null){
  };
  for(const name of ["setBuilding","setGateStates","setParked","setPaintedWalls","setFurnitureColors"]){
   const original=v[name];if(typeof original!=="function")continue;
-  v[name]=function(...args){return immediately(()=>original.apply(this,args));};
+  v[name]=function(...args){
+   if(name==="setBuilding"&&state.adaptive)state.adaptive.building=null;
+   return immediately(()=>original.apply(this,args));};
  }
  // Wrap the host's source, not the internal loadMesh() or parser.
  if(typeof setMeshSource==="function")v.setMeshSource=function(source,...args){
@@ -103,8 +106,9 @@ export function patchLiveViewer(v,packs,component=null){
     for(const f of withParked(original,parked,state.index)){
      const level=focusLevel(state.scope,f,original);
      const c=scopedChoice(f,original,state,level);
-     const rank=level==="lod"?2:state.scope.focused&&!state.scope.room&&state.scope.floorId!==original.id?1:0;
+     const otherFloor=state.scope.focused&&!state.scope.room&&state.scope.floorId!==original.id;
      function want(id){
+      const rank=level==="lod"?2:otherFloor||outsideCamera(state,f,original)?1:0;
       priorities.set(id,Math.min(rank,priorities.get(id)??3));
       idMap.set(f.id,id);
      }
@@ -151,10 +155,11 @@ export function patchLiveViewer(v,packs,component=null){
  function performRebuild(viewer,args){
   if(state.disposed||viewer.disposed)return;
   state.scope=loadingScope(viewer,state.component);
+  prepareCamera(viewer,state);
   const index=state.index,wasReady=state.ready.size;
   let result;
   state.rebuilds++;
-  if(!viewer.building||!index.aliases.length||(state.mode==="full"&&!state.scope.focused))result=rebuild.apply(viewer,args);
+  if(!viewer.building||!index.aliases.length||(state.mode==="full"&&!state.scope.focused&&!state.adaptive?.items.size))result=rebuild.apply(viewer,args);
   else try{registerOnly(viewer,index.augmented);state.active=true;result=rebuild.apply(viewer,args);}
   finally{state.active=false;registerOnly(viewer,index.originals);}
   // Keep the original replacement fallback -> real mesh transition atomic.
@@ -206,9 +211,10 @@ export function patchLiveViewer(v,packs,component=null){
   v[method]=function(...args){const r=original.apply(this,args);schedule(this);return r;};
  }
  if(typeof dispose==="function")v.dispose=function(...args){
-  state.disposed=true;setDemand(state,new Map());cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
+  state.disposed=true;stopCamera(state);setDemand(state,new Map());cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
   return dispose.apply(this,args);
  };
+ watchCamera(v,state);
  warnUntestedVersion(compatibility);
  return true;
  }catch(e){
@@ -244,7 +250,8 @@ export function viewerStatus(v){
  });
  const memory=v.renderer?.info?.memory;
  const resources={geometries:memory?.geometries??null,textures:memory?.textures??null};
- return {patched:true,resources,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
+ const adaptive={enabled:config.adaptive.enabled,available:!!s.adaptive?.data,candidates:s.adaptive?.items.size??0,samples:s.adaptive?.samples??0,changes:s.adaptive?.changes??0};
+ return {patched:true,adaptive,resources,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
 }
 
 // Copy only known numeric fields and plugin enums. Never include host
@@ -254,7 +261,7 @@ export function redactedStatus(v){
  if(!s.patched)return {patched:false};
  const numbers=obj=>Object.fromEntries(Object.entries(obj).filter(([,value])=>Number.isFinite(value)));
  return {patched:true,mode:s.mode,verifiedVersion:s.compatibility.verifiedVersion,
-  downloads:numbers(s.downloads),progress:numbers(s.progress),rebuilds:numbers(s.rebuilds),
+  adaptive:s.adaptive,downloads:numbers(s.downloads),progress:numbers(s.progress),rebuilds:numbers(s.rebuilds),
   resources:numbers(s.resources),render:numbers({drawCalls:s.drawCalls,triangles:s.triangles}),
   floors:s.floors.map(({floor,representations,...counts})=>({...counts,representations}))};
 }

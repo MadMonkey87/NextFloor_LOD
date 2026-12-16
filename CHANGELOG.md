@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.2.1 — Camera settling delay
+
+- Keep the current detail during camera movement. Wait for 600 ms of stillness by default, including when a previous dwell timer is pending. Set `adaptive.idleMs` to zero to restore interval-only sampling.
+- Preserve the initial fitted view and native synchronous rebuilds.
+
+## 1.2.0 — Optional camera-aware detail
+
+- Add projected size and frustum checks for safe static models in Full, with hysteresis, a minimum dwell time and coalesced camera updates.
+- Prioritize visible models and optionally load nearby room detail. Preserve the four display modes and schema version 1.
+- Add camera diagnostics and synthetic coverage for zoom, perspective, orthographic projection, first fit, live selection and rollback.
+
 ## 1.1.0 — Loading and diagnostics
 
 - Prioritize queued requests across viewers by floor and room focus while preserving source promises.

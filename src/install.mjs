@@ -44,7 +44,7 @@ export async function install(){
  arm("nf-view3d",hookComponent);
  try{
   await lifecycle.configuration;
-  api.register({id:ID,name:"NextFloor_LOD",version:"1.1.0",apiVersion:1});
+  api.register({id:ID,name:"NextFloor_LOD",version:"1.2.1",apiVersion:1});
  }catch(e){
   lifecycle.failed=true;
   for(const el of find(document,"nf-view3d"))try{disableViewer(el.viewer,errorMessage(e),true);}catch(nativeError){console.error(LOG,nativeError);}

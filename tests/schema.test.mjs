@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import {configure,defaultGeometry,defaultConfiguration} from "../NextFloor_LOD_v1.1.0.js";
+import {configure,defaultGeometry,defaultConfiguration} from "../NextFloor_LOD_v1.2.1.js";
 import {configure as modularConfigure} from "../src/configuration.mjs";
 import {CONFIG_SCHEMA,GEOMETRY_SCHEMA,validateConfiguration} from "../src/schemas.mjs";
 const read=path=>JSON.parse(readFileSync(new URL("../"+path,import.meta.url),"utf8"));

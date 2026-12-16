@@ -18,7 +18,7 @@ Regression test coverage includes validated config, classification, fallback geo
 
 Use a test Home Assistant installation or a disposable NextFloor demo plan made with synthetic identifiers. Do not experiment on the only production plan. Record plugin version, actual NextFloor frontend version, browser/device and test date.
 - First run NextFloor natively without the plugin and record baseline behavior.
-- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.1.0.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
+- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.2.1.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
 - Start with no optional config files, then add copies of the example JSON with the .example suffix removed. Use separate test config for overrides. Missing optional files (404/410) are permitted; invalid JSON/schema/network errors should not silently produce a partially configured viewer.
 - Hard-reload with fresh browser cache for cold-load cases. Verify both desktop and a slower mobile device where possible.
 - Do not assume registration success implies the rendering hook is active: inspect `NextFloorLODStatus()` and the actual scene.
@@ -63,3 +63,15 @@ The plugin status output is useful but not a complete profiler. Use browser DevT
 ## 1.1 loading checks
 
 Run the [synthetic browser comparison](benchmarks/README.md) on desktop and mobile. In HA, switch floors and rooms with requests pending, then repeat with a warm cache and two viewers. Check that active transfers finish, queued focus work starts first and shared models still appear after one viewer closes. Compare scoped representation counts with parked vehicles and replacement fallback transitions. Inspect `NextFloorLODExport()` for private data before sharing it. Record renderer geometry and texture counts when available before and after repeated switches and disposal. Avoid interpreting counts as GPU bytes.
+
+## 1.2 camera checks
+
+1. Run the standard smoke checklist with adaptive detail disabled. Repeat Full with the README example enabled. Check camera availability after the first rendered frame.
+2. Start cold with a focused floor. Confirm synchronous fit, structural geometry and the first fallback-to-detail transition. Inspect network requests for off-screen and hidden models.
+3. Pan, orbit, walk, resize and zoom slowly across the threshold. Watch adaptive sample and change counts. Idle frames and small zoom reversals should cause no additional adaptive rebuilds.
+4. Select and drag furniture, test interactive items, then switch modes and floors while downloads are pending. Check mount height, mirroring and floor offsets. Test room prefetch at zero and 100 cm.
+5. Disable during motion and leave the view. Verify native controls and rendering, with no delayed rebuilds. Record mobile and desktop frame times separately.
+
+## 1.2.1 motion check
+
+With adaptive detail enabled and a warm cache, record `NextFloorLODStatus()[0].adaptive.changes` after the initial fit. Zoom continuously across a threshold for several seconds. Confirm the count stays constant during motion, including when reversing direction. Stop beyond the threshold and check for a change after the 600 ms idle delay and any remaining dwell time. Repeat with `idleMs` set to zero for comparison.

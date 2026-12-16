@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {configure,texts,showProgress,hookPanel,hookComponent,syncPanel,viewerStatus,disableViewer} from '../NextFloor_LOD_v1.1.0.js';
+import {configure,texts,showProgress,hookPanel,hookComponent,syncPanel,viewerStatus,disableViewer} from '../NextFloor_LOD_v1.2.1.js';
 configure();
 let saved=new Map([["nextfloor.lod.display-mode","furniture"]]);
 globalThis.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};

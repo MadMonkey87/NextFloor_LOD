@@ -66,6 +66,9 @@ export function scopedChoice(f,floor,state,scope=focusLevel(state.scope,f,floor)
  // Fixed construction stays original wherever its floor is visible. Hidden
  // floors don't request GLBs; their native geometry remains available.
  if(architectural(f,floor,state.index)||(c.kind==="original"&&inferredStructure(f,state.index)))return scope==="hidden"?{kind:"structural-hidden"}:c;
+ if(state.mode==="full"&&scope!=="hidden"&&state.adaptive?.items.get(f)?.override){
+  return scope==="focus"?deferredChoice(f,state.index):c;
+ }
  if(scope==="focus")return c;
  if(c.kind==="replacement"||c.kind==="original")return deferredChoice(f,state.index);
  return c;

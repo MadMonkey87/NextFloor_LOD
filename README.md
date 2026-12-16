@@ -34,8 +34,8 @@ As of now this is just a proof of concept. It works quiet well but it might brea
 
 ## Installation
 
-1. Copy `NextFloor_LOD_v1.0.0.js` to Home Assistant's `/config/www/` directory.
-2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.0.0.js` in NextFloor.
+1. Copy `NextFloor_LOD_v1.2.1.js` to Home Assistant's `/config/www/` directory.
+2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.2.1.js` in NextFloor.
 3. Hard-reload the page. Do not run multiple versions concurrently.
 
 ### Updating from a development build
@@ -98,6 +98,31 @@ Example configuration:
 ```
 
 A matching config rule must reference the geometry. The JSON schemas in `schemas/` support VS Code and other compatible editors. Strict validation rejects unknown fields and invalid values. Invalid configuration leaves the native view active rather than silently overriding settings.
+
+## Camera-aware detail in 1.2.1
+
+This experimental option applies only to Full. Add the following to your configuration, keeping your other keys, and reload the viewer.
+
+```json
+{
+  "schemaVersion": 1,
+  "adaptive": {
+    "enabled": true,
+    "detailPixels": 96,
+    "hysteresisPercent": 20,
+    "dwellMs": 600,
+    "idleMs": 600,
+    "intervalMs": 200,
+    "prefetchCm": 0
+  }
+}
+```
+
+The plugin projects each eligible static model's rotated bounds into CSS pixels. Small or off-screen models use existing pack or box fallbacks. With these settings, a simplified model needs about 115 pixels to regain detail. A detailed model keeps it down to about 77 pixels. Changes normally wait at least 600 ms between switches per model. During motion the current detail is retained. Camera updates wait for 600 ms of stillness after the last change in position, projection or viewport size. The minimum sample interval still applies. Set `idleMs` to 0 for the previous interval-only behavior. Native scene changes and download completions may still trigger rebuilds. A sample requests a rebuild only when representation decisions change.
+
+The first synchronous build can use temporary fallbacks until the camera fits the scene. Structural items, recognized interactive models, selected furniture, explicitly assigned models and items without safe dimensions or mount height bypass camera simplification. Furnishing mode suspends camera adaptation. Existing floor and room restrictions still apply. Set `prefetchCm` above zero to allow projected, sufficiently large static models just beyond the focused room boundary on the same floor. The distance uses model centres. Hidden floors remain excluded.
+
+Check `NextFloorLODStatus()[0].adaptive` for camera availability, candidates, samples and camera-triggered rebuilds. The feature relies on the private render method, viewport size and camera matrices. Missing capabilities leave ordinary Full behavior in place. Remove the adaptive block or set `enabled` to false to restore the default.
 
 ## Compatibility and recovery
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {configure,defaultConfiguration,defaultGeometry,createPackIndex,levelFor,autoLevel,representation,simplifiedParts,languageFor} from '../NextFloor_LOD_v1.1.0.js';
+import {configure,defaultConfiguration,defaultGeometry,createPackIndex,levelFor,autoLevel,representation,simplifiedParts,languageFor} from '../NextFloor_LOD_v1.2.1.js';
 let c=configure();
 assert.equal(c.classification,'auto');
 assert.equal(c.language,'auto');

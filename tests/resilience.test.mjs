@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {configure,patchLiveViewer,disableViewer,viewerStatus,setDisplayMode} from "../NextFloor_LOD_v1.1.0.js";
+import {configure,patchLiveViewer,disableViewer,viewerStatus,setDisplayMode} from "../NextFloor_LOD_v1.2.1.js";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const component=version=>({getRootNode:()=>({host:{localName:"nextfloor-panel",data:{frontendVersion:version}}})});
 const floor={id:"floor",elevation:0,furniture:[{id:"table",type:"own_model",mesh:"table",x:0,z:0,w:1,d:1,h:1,mount_y:0}]};

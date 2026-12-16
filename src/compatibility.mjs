@@ -29,7 +29,7 @@ export function hostVersion(component){
 const requiredMethods=["withoutFurniture","placeMeshes","setPlain","rebuild","setPacks"];
 const optionalMethods=["setBuilding","setGateStates","setParked","setPaintedWalls","setFurnitureColors","setMeshSource","setFloor","selectRoom","setFloorStack","dispose"];
 export const patchMethods=[...requiredMethods,...optionalMethods];
-function writable(v,key){
+export function writable(v,key){
  for(let o=v;o;o=Object.getPrototypeOf(o)){
   const d=Object.getOwnPropertyDescriptor(o,key);
   if(!d)continue;

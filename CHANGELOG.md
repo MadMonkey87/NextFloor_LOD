@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 — Loading and diagnostics
+
+- Prioritize queued requests across viewers by floor and room focus while preserving source promises.
+- Report scoped representations, source failures, stale work and available renderer counters. Add a redacted diagnostic export.
+- Add a synthetic browser benchmark for cold and warm floor switches. Existing configuration and display modes remain compatible.
+
 ## 1.0.0 — Initial release
 
 - Four cumulative display levels: Floor plan, Furniture, Details and Full.

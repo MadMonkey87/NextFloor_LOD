@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {configure,patchLiveViewer,disableViewer,viewerStatus,setDisplayMode} from "../NextFloor_LOD_v1.0.0.js";
+import {configure,patchLiveViewer,disableViewer,viewerStatus,setDisplayMode} from "../NextFloor_LOD_v1.1.0.js";
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const component=version=>({getRootNode:()=>({host:{localName:"nextfloor-panel",data:{frontendVersion:version}}})});
 const floor={id:"floor",elevation:0,furniture:[{id:"table",type:"own_model",mesh:"table",x:0,z:0,w:1,d:1,h:1,mount_y:0}]};
@@ -67,6 +67,8 @@ assert.equal(reject,bytes);assert.equal(retryNull,bytes);assert.equal(exhaust,nu
 assert.deepEqual(Object.fromEntries(calls),{reject:2,null:2,exhaust:2,success:1});
 assert(peak<=2);assert.equal(viewerStatus(v).downloads.retries,3);
 assert.equal(viewerStatus(v).downloads.retryWaiting,0);
+const stats=viewerStatus(v).downloads;
+assert.deepEqual([stats.received,stats.failed,stats.rejections,stats.nullResults],[3,1,1,3]);
 configure({schemaVersion:1,performance:{downloadRetries:3,retryDelayMs:30}});
 let count=0;v.setMeshSource(async()=>{count++;return null;});
 const pending=v.source("stop");await sleep(5);assert.equal(viewerStatus(v).downloads.retryWaiting,1);disableViewer(v);

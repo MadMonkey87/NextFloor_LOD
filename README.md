@@ -1,6 +1,6 @@
 # NextFloor_LOD
 
-Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.3 frontend. Version 1.0.0 is the initial public release candidate.
+Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.4 frontend.
 
 As of now this is just a proof of concept. It works quiet well but it might break with newer next floor versions and I can only provide limited support.
 
@@ -101,13 +101,19 @@ A matching config rule must reference the geometry. The JSON schemas in `schemas
 
 ## Compatibility and recovery
 
-The plugin uses NextFloor's private viewer hooks. On a recognized frontend version other than 0.39.0, it leaves the native view alone by default. If the version is not available, it checks required methods and reports an unverified version. Advanced users may opt in with `compatibility.allowUntestedVersion: true`; this does not guarantee compatibility.
+The plugin uses NextFloor's private viewer hooks. Frontend version 0.39.0 is tested; other versions are enabled automatically if the required hooks exist and can be patched. An untested version produces a console warning once per version and is marked unverified in diagnostics. If the version is unavailable, the same capability checks apply. Only confirmed incompatible versions or failed capability checks prevent activation. Passing the checks does not guarantee compatibility.
 
 Recoverable patch errors restore the native viewer methods and controls. Source requests that reject or return null are retried once by default after 500 ms, before NextFloor caches the result. Malformed GLBs are not retried. Reload after exhausted failures, because NextFloor caches negative results.
 
 ### Diagnostics
 
 Run `NextFloorLODStatus()` in the browser console to inspect compatibility, current mode, model loading, retry statistics, rebuild statistics and per-floor classification counts. Keys and mode values are in English.
+
+For sharing, use `JSON.stringify(NextFloorLODExport(), null, 2)`. The export omits floor, room, object and mesh identifiers, raw errors and URLs. Review the aggregate counts before sharing. The full status includes identifiers.
+
+- Queued source requests use the highest priority assigned by any active viewer. The selected floor or room comes first, followed by other visible floors, simplified areas with required models and finally stale work. Ties retain queue order. Running transfers finish normally.
+- `representations` records scoped decisions including parked vehicles. `replacementFallbacks` counts replacements still awaiting first placement. Hidden floors may retain geometry. `progress.ready` counts unique placed mesh IDs.
+- Shared `downloads` counts source attempts, null results, rejections, terminal failures, successful transfers and stale work. `trackedSources` counts distinct source keys observed during this session. Cache hits and parser outcomes inside NextFloor are unavailable. Renderer resource counts appear when exposed by the host.
 
 Run `NextFloorLODDisable()` to restore the native view and controls for current viewers. To disable the extension permanently, deactivate it in NextFloor and reload the page.
 
@@ -119,12 +125,16 @@ Node.js 22+; no npm dependencies.
 - `npm test`: portable test suites covering configuration/schema, classification, controls, startup, localization, retries and native fallback. GitHub Actions workflow included.
 - `npm run benchmark`: synthetic 1,000-object CPU classification and box-generation benchmark; it does not measure FPS, GPU, GLB load time or actual render cost.
 
+See [the browser benchmark](benchmarks/README.md) for repeatable desktop and mobile floor switches.
+
 Source code, documentation, diagnostics and configuration use English. Translations and multilingual model-name matching are maintained in the localization module.
 
 ## Limitations and release status
 
 - Development builds were tested internally against NextFloor's compiled geometry and GLB loader with mock DOM controls. A live Home Assistant/browser smoke test is still required.
 - NextFloor private viewer hooks and panel controls are version-dependent; support for other NextFloor versions is not guaranteed.
+- The package contains no private house plans, furniture packs or GLBs.
+- Before a public GitHub release: complete a live smoke test and check distribution/compatibility with the NextFloor maintainer.
 
 
 ## License

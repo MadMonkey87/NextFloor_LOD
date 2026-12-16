@@ -1,5 +1,5 @@
 import {performance} from "node:perf_hooks";
-import {configure,createPackIndex,representation,simplifiedParts,MODES} from "./NextFloor_LOD_v1.0.0.js";
+import {configure,createPackIndex,representation,simplifiedParts,MODES} from "./NextFloor_LOD_v1.1.0.js";
 configure();
 const pack={id:"demo",items:[{id:"oak_table",mesh:"oak_table",parts:[{shape:"box",w:1,d:1,h:.05}]}]};
 const index=createPackIndex([pack]),floor={id:"benchmark"};

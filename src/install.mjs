@@ -1,6 +1,6 @@
 import {lifecycle,ID,LOG} from "./constants.mjs";
 import {configure} from "./configuration.mjs";
-import {disableViewer,errorMessage,viewerStatus} from "./viewer.mjs";
+import {disableViewer,errorMessage,redactedStatus,viewerStatus} from "./viewer.mjs";
 import {hookPanel,hookComponent,syncPanel,connect} from "./ui.mjs";
 function find(root,tag){
  const res=[],pending=[root],seen=new Set();
@@ -44,7 +44,7 @@ export async function install(){
  arm("nf-view3d",hookComponent);
  try{
   await lifecycle.configuration;
-  api.register({id:ID,name:"NextFloor_LOD",version:"1.0.0",apiVersion:1});
+  api.register({id:ID,name:"NextFloor_LOD",version:"1.1.0",apiVersion:1});
  }catch(e){
   lifecycle.failed=true;
   for(const el of find(document,"nf-view3d"))try{disableViewer(el.viewer,errorMessage(e),true);}catch(nativeError){console.error(LOG,nativeError);}
@@ -52,6 +52,7 @@ export async function install(){
  }
  arm("nextfloor-panel",Panel=>{hookPanel(Panel);for(const panel of find(document,"nextfloor-panel"))syncPanel(panel);});
  for(const el of find(document,"nf-view3d"))connect(el);
+ window.NextFloorLODExport=()=>find(document,"nf-view3d").map(el=>redactedStatus(el.viewer));
  window.NextFloorLODStatus=()=>{const r=find(document,"nf-view3d").map(el=>viewerStatus(el.viewer));console.table(r);return r;};
  window.NextFloorLODDisable=()=>{let n=0;for(const el of find(document,"nf-view3d"))if(disableViewer(el.viewer))n++;return n;};
  console.info(LOG,"Installed. Diagnostics: NextFloorLODStatus()");

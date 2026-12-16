@@ -1,0 +1,65 @@
+# Testing and release checklist
+
+## Local checks (no Home Assistant required)
+
+Use Node.js 22 or newer from the repository root:
+
+```sh
+npm run build
+npm test
+npm run benchmark
+```
+
+There are no npm dependencies. CI runs the build, verifies generated JS/schema files have not drifted, runs tests and runs the benchmark on Node 22 and 24. In a Git checkout, inspect `git diff` after building. The generated distribution file must reflect the checked-in source.
+
+Regression test coverage includes validated config, classification, fallback geometry, scope, controls and localization, installation, request retries, synchronous operation and rollback. Read the actual tests before changing assumptions. The synthetic benchmark covers classification and box construction only.
+
+## Live setup
+
+Use a test Home Assistant installation or a disposable NextFloor demo plan made with synthetic identifiers. Do not experiment on the only production plan. Record plugin version, actual NextFloor frontend version, browser/device and test date.
+- First run NextFloor natively without the plugin and record baseline behavior.
+- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.1.0.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
+- Start with no optional config files, then add copies of the example JSON with the .example suffix removed. Use separate test config for overrides. Missing optional files (404/410) are permitted; invalid JSON/schema/network errors should not silently produce a partially configured viewer.
+- Hard-reload with fresh browser cache for cold-load cases. Verify both desktop and a slower mobile device where possible.
+- Do not assume registration success implies the rendering hook is active: inspect `NextFloorLODStatus()` and the actual scene.
+
+## Manual smoke matrix
+
+| Case | Expected result |
+| --- | --- |
+| Four modes | Floorplan retains architecture/fixed fixtures, Furniture adds only eligible furniture, Details adds eligible accessories/devices, Full uses originals within focus. |
+| Cold load in Floorplan/Furniture | Selected mode persists and excluded custom GLBs are not fetched unnecessarily; no flash of the full room. Native/structural exceptions are allowed. Check the Network panel. |
+| Cold load in Full | Eligible details appear as ready, with intended fallback geometry while loading. |
+| Scope switching | Change rooms/floors quickly; test single, dim and stacked floor modes. Geometry remains at the original elevation; hidden floors do not trigger unintended detailed GLBs. |
+| Native/structural objects | Stairs, openings, floor cutouts, fixed fixtures and interactive pack items retain functional behavior. Check covers, lights, parking and object controls without issuing unintended real-world commands (use demo entities). |
+| Fallback representations | Native primitives, eligible static pack parts, boxes, custom geometry and replacement meshes align in position, rotation, mirror and mounting height. Replacement appears without double geometry. |
+| Invalid/missing geometry | Invalid config is rejected; unsafe implicit mounts retain native geometry. |
+| Queue/retry | With uncached models, active requests stay within limit; transient source errors retry, free the slot during backoff and eventually surface failure. A malformed GLB must not cause an infinite retry. |
+| Progress | Counts reflect wanted unique mesh IDs and placement, update after scope changes, show failed/delayed state and disappear when complete. |
+| Native operations | Initial fit, building update, pack changes, floor switches, animated objects and native controls remain responsive. |
+| Localization | German/English follow HA/browser preference; unsupported locales fall back to English. Technical mode values stay in English. |
+| Rollback | Invoke NextFloorLODDisable(); original controls/geometry return, pending timers do not mutate disposed viewers. Deactivate plugin and reload for permanent disable. |
+| Compatibility | Tested frontend reports verified; a tested simulation of an unknown version with compatible hooks warns but works. Missing/unwritable hooks fail safely without hiding native controls. Do not alter live host code to force an incompatible installation. |
+| Multiple viewers | Reopen panel/view, navigate away, test supported embedded views; no duplicate dropdowns, uncontrolled retries or broken native view. |
+
+## Browser performance comparisons
+
+Use the same synthetic plan, view, browser/device, network profile and settings in each baseline/plugin run. Repeat several times and report variability, cold and warm cache separately. Measure:
+- time to first usable view and to completion of wanted assets;
+- request count/bytes, peak concurrency, stale work and retry count;
+- frame time/FPS while interacting (exclude intentionally idle periods);
+- rebuild frequency, scene/renderer counters when exposed, and memory retention across repeated view changes.
+
+The plugin status output is useful but not a complete profiler. Use browser DevTools Network/Performance and actual scene verification. Do not confuse synthetic CPU timings, download bytes or "ready" mesh counts with rendering FPS/VRAM.
+
+## Release gate
+
+- All portable checks pass and generated files are reproducible.
+- Complete the live smoke matrix; document tested browser/host versions and any exceptions.
+- Inspect the entire release archive (including examples, tests, screenshots and generated JS) for private plans, personal configuration, entities, proprietary assets, local paths or tokens. Keeping the existing MIT authorship is intentional.
+- Check distribution and compatibility expectations with the NextFloor maintainer before a public release. Keep this plugin independent; do not imply official support or HACS availability without verification.
+- Update README, changelog and consistent release version references when actually releasing. Keep schemaVersion compatible or provide a migration.
+
+## 1.1 loading checks
+
+Run the [synthetic browser comparison](benchmarks/README.md) on desktop and mobile. In HA, switch floors and rooms with requests pending, then repeat with a warm cache and two viewers. Check that active transfers finish, queued focus work starts first and shared models still appear after one viewer closes. Compare scoped representation counts with parked vehicles and replacement fallback transitions. Inspect `NextFloorLODExport()` for private data before sharing it. Record renderer geometry and texture counts when available before and after repeated switches and disposal. Avoid interpreting counts as GPU bytes.

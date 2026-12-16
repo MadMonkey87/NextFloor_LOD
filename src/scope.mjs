@@ -40,7 +40,7 @@ export function loadingScope(v,component=null){
   byFloor.set(f.id,level);
  }
  const key=lazy.enabled?JSON.stringify([floorId??null,room?.id??null,stack,[...byFloor]]):"all";
- return {key,byFloor,room:lazy.enabled?room:null,roomFloor:roomFloor?.id,focused:lazy.enabled&&(rank>=0||!!room)};
+ return {key,floorId,byFloor,room:lazy.enabled?room:null,roomFloor:roomFloor?.id,focused:lazy.enabled&&(rank>=0||!!room)};
 }
 export function focusLevel(scope,f,floor){
  const floorLevel=scope.byFloor.get(floor.id)??"focus";
@@ -60,8 +60,8 @@ function deferredChoice(f,index){
  if(safe(f))return {kind:"boxes"};
  return {kind:"native"};
 }
-export function scopedChoice(f,floor,state){
- const c=choose(f,floor,state.index,state.mode), scope=focusLevel(state.scope,f,floor);
+export function scopedChoice(f,floor,state,scope=focusLevel(state.scope,f,floor)){
+ const c=choose(f,floor,state.index,state.mode);
  if(c.kind==="hide")return c;
  // Fixed construction stays original wherever its floor is visible. Hidden
  // floors don't request GLBs; their native geometry remains available.

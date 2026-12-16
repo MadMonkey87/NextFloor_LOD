@@ -1,9 +1,9 @@
 import {VIEW,MODES,normalizeMode,LOG,TESTED_VERSION,has} from "./constants.mjs";
 import {config} from "./configuration.mjs";
 import {blockedViewers,checkCompatibility,patchMethods,warnUntestedVersion} from "./compatibility.mjs";
-import {createPackIndex,aliasFurniture,simplifiedParts,meshOf,levelFor,choose,replacementFallback} from "./classification.mjs";
+import {createPackIndex,aliasFurniture,simplifiedParts,meshOf,levelFor,replacementFallback} from "./classification.mjs";
 import {loadingScope,scopedChoice,focusLevel,withParked} from "./scope.mjs";
-import {enqueueDownload,downloadStatus,reportProgress} from "./downloads.mjs";
+import {setDemand,enqueueDownload,downloadStatus,reportProgress} from "./downloads.mjs";
 export function errorMessage(e){return e instanceof Error?e.message:String(e);}
 export function rememberBlocked(v,reason,compat=null){
  if(v&&typeof v==="object"){
@@ -14,7 +14,7 @@ export function rememberBlocked(v,reason,compat=null){
 export function disableViewer(v,reason="Manually disabled",rebuildNative=true){
  const state=v?.[VIEW];
  if(!state||state.disabled)return false;
- state.disabled=true;state.disposed=true;
+ state.disabled=true;state.disposed=true;setDemand(state,new Map());
  if(state.rebuildTimer!==null)clearTimeout(state.rebuildTimer);
  if(state.timer!==null)clearTimeout(state.timer);
  state.rebuildTimer=null;state.timer=null;state.onProgress=null;
@@ -95,30 +95,38 @@ export function patchLiveViewer(v,packs,component=null){
   catch(e){if(state.inRebuild)throw e;recover(this,e,false);return withoutFurniture.call(this,floor,...args);}
  };
  function filteredMeshes(...args){
-  const restore=[],idMap=new Map(),replacementIds=new Map(),wanted=new Set(),parked=this.parked;
+  const restore=[],idMap=new Map(),replacementIds=new Map(),priorities=new Map(),parked=this.parked;
   try{
    for(const fv of this.floors??[]){
     const original=fv.floor;if(!Array.isArray(original?.furniture))continue;
     const keep=[];
     for(const f of withParked(original,parked,state.index)){
-     const c=scopedChoice(f,original,state);
+     const level=focusLevel(state.scope,f,original);
+     const c=scopedChoice(f,original,state,level);
+     const rank=level==="lod"?2:state.scope.focused&&!state.scope.room&&state.scope.floorId!==original.id?1:0;
+     function want(id){
+      priorities.set(id,Math.min(rank,priorities.get(id)??3));
+      idMap.set(f.id,id);
+     }
      if(c.kind==="replacement"){
       const r=c.replacement;
       keep.push({...f,type:"own_model",mesh:r.mesh,color:has(r,"color")?r.color:f.color});
-      replacementIds.set(f.id,r.mesh);wanted.add(r.mesh);idMap.set(f.id,r.mesh);
+      replacementIds.set(f.id,r.mesh);want(r.mesh);
      }else if(c.kind==="original"||c.kind==="native"){
       const mesh=meshOf(f,state.index);
       // A deferred implicit-mount/native object may have a GLB; don't
       // accidentally download it from another room or hidden floor.
-      if(mesh&&(focusLevel(state.scope,f,original)==="hidden"||c.kind==="native"&&focusLevel(state.scope,f,original)!=="focus"))continue;
+      if(mesh&&(level==="hidden"||c.kind==="native"&&level!=="focus"))continue;
       keep.push(f);
-      if(mesh){wanted.add(mesh);idMap.set(f.id,mesh);}
+      if(mesh)want(mesh);
      }
     }
     restore.push([fv,original]);fv.floor={...original,furniture:keep};
    }
    if(parked instanceof Map)this.parked=new Map();
-   state.wanted=wanted;
+   setDemand(state,priorities);
+   const wanted=state.wanted;
+   for(const id of state.requestedAt.keys())if(!wanted.has(id))state.requestedAt.delete(id);
    for(const id of wanted)if(!state.requestedAt.has(id))state.requestedAt.set(id,Date.now());
    const result=placeMeshes.apply(this,args);
    const placed=new Set();
@@ -198,7 +206,7 @@ export function patchLiveViewer(v,packs,component=null){
   v[method]=function(...args){const r=original.apply(this,args);schedule(this);return r;};
  }
  if(typeof dispose==="function")v.dispose=function(...args){
-  state.disposed=true;cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
+  state.disposed=true;setDemand(state,new Map());cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
   return dispose.apply(this,args);
  };
  warnUntestedVersion(compatibility);
@@ -222,12 +230,31 @@ export function viewerStatus(v){
  const s=v?.[VIEW];if(!s)return {patched:false,compatibility:v?blockedViewers.get(v)??checkCompatibility(v):checkCompatibility(v)};
  const counts=(v.building?.floors??[]).map(floor=>{
   const n={floorplan:0,furniture:0,details:0,full:0,visible:0,lod:0,original:0,hidden:0};
-  for(const f of floor.furniture??[]){
+  const scope=s.scope.byFloor.get(floor.id)??"focus";
+  let replacementFallbacks=0;
+  const representations={native:0,original:0,pack:0,boxes:0,replacement:0,hide:0,"structural-hidden":0};
+  for(const f of withParked({...floor,furniture:floor.furniture??[]},v.parked,s.index)){
    n[MODES[levelFor(f,floor,s.index)]]++;
-   const k=choose(f,floor,s.index,s.mode).kind;
-   if(k==="hide")n.hidden++;else{n.visible++;if(["pack","boxes","replacement"].includes(k))n.lod++;else n.original++;}
+   const choice=scopedChoice(f,floor,s),k=choice.kind;
+   if(k==="replacement"&&!s.ready.has(choice.replacement.mesh))replacementFallbacks++;
+   representations[k]++;
+   if(k==="hide"||scope==="hidden")n.hidden++;else{n.visible++;if(["pack","boxes","replacement"].includes(k))n.lod++;else n.original++;}
   }
-  return {floor:floor.id,...n};
+  return {floor:floor.id,scope,replacementFallbacks,representations,...n};
  });
- return {patched:true,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
+ const memory=v.renderer?.info?.memory;
+ const resources={geometries:memory?.geometries??null,textures:memory?.textures??null};
+ return {patched:true,resources,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
+}
+
+// Copy only known numeric fields and plugin enums. Never include host
+// strings, scope keys, floor IDs, source keys, URLs or exception messages.
+export function redactedStatus(v){
+ const s=viewerStatus(v);
+ if(!s.patched)return {patched:false};
+ const numbers=obj=>Object.fromEntries(Object.entries(obj).filter(([,value])=>Number.isFinite(value)));
+ return {patched:true,mode:s.mode,verifiedVersion:s.compatibility.verifiedVersion,
+  downloads:numbers(s.downloads),progress:numbers(s.progress),rebuilds:numbers(s.rebuilds),
+  resources:numbers(s.resources),render:numbers({drawCalls:s.drawCalls,triangles:s.triangles}),
+  floors:s.floors.map(({floor,representations,...counts})=>({...counts,representations}))};
 }

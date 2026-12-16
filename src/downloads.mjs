@@ -2,15 +2,52 @@ import {config} from "./configuration.mjs";
 import {LOG} from "./constants.mjs";
 // NextFloor has one shared source/cache, not one per viewer. Limit the
 // actual source requests, retaining its promises, parser and cache semantics.
-const downloads={active:0,queue:[],status:new Map(),peak:0,started:0,finished:0,retries:0,retryWaiting:0};
+const downloads={active:0,running:new Set(),received:0,failed:0,nullResults:0,rejections:0,queue:[],status:new Map(),peak:0,started:0,finished:0,retries:0,retryWaiting:0};
+// The host may reuse a pending promise in another viewer without calling
+// the source again. Track demand independently of the originating viewer.
+const demands=new Set();
+export function setDemand(state,priorities){
+ if(state.demand)demands.delete(state.demand);
+ state.priorities=priorities;
+ state.wanted=new Set(priorities.keys());
+ if(priorities.size){
+  state.demand=new WeakRef(priorities);
+  demands.add(state.demand);
+ }
+}
+function liveDemands(){
+ const maps=[];
+ for(const ref of demands){
+  const map=ref.deref();
+  if(map)maps.push(map);else demands.delete(ref);
+ }
+ return maps;
+}
+function priority(id,maps){
+ let rank=3;
+ for(const map of maps)rank=Math.min(rank,map.get(id)??3);
+ return rank;
+}
+function nextJob(){
+ const maps=liveDemands();
+ let best=0,rank=3;
+ // Strict comparison retains FIFO order within each tier.
+ for(let i=0;i<downloads.queue.length&&rank>0;i++){
+  const candidate=priority(downloads.queue[i].id,maps);
+  if(candidate<rank){best=i;rank=candidate;}
+ }
+ return downloads.queue.splice(best,1)[0];
+}
 function pumpDownloads(){
  while(downloads.active<config.performance.maxConcurrentDownloads&&downloads.queue.length){
-  const preferred=downloads.queue.findIndex(j=>!j.state.disposed&&!j.state.disabled&&j.state.wanted.has(j.id));
-  const job=downloads.queue.splice(preferred<0?0:preferred,1)[0];
+  const job=nextJob();
+  downloads.running.add(job);
   downloads.active++;downloads.started++;job.attempt++;
   downloads.peak=Math.max(downloads.peak,downloads.active);
   downloads.status.set(job.id,{phase:"loading",at:Date.now(),attempt:job.attempt});
   const finish=(phase,value,error)=>{
+   downloads.running.delete(job);
+   if(phase==="failed")downloads[error?"rejections":"nullResults"]++;
    downloads.active--;downloads.finished++;
    if(phase==="failed"&&!job.state.disabled&&!job.state.disposed&&job.attempt<=job.retries){
     // Retry inside the original source promise. NextFloor caches negative
@@ -22,6 +59,7 @@ function pumpDownloads(){
     setTimeout(()=>{
      downloads.retryWaiting--;
      if(job.state.disabled||job.state.disposed){
+      downloads.failed++;
       downloads.status.set(job.id,{phase:"failed",at:Date.now(),attempt:job.attempt});
       if(error)job.reject(value);else job.resolve(value);
       return;
@@ -30,6 +68,7 @@ function pumpDownloads(){
      downloads.queue.push(job);pumpDownloads();
     },delay);
    }else{
+    downloads[phase]++;
     downloads.status.set(job.id,{phase,at:Date.now(),attempt:job.attempt});
     if(phase==="failed")job.state.failed.add(job.id);else job.state.failed.delete(job.id);
     if(error)job.reject(value);else job.resolve(value);
@@ -51,7 +90,13 @@ export function enqueueDownload(source,id,state){
  });
 }
 export function downloadStatus(){
- return {active:downloads.active,queued:downloads.queue.length,max:config.performance.maxConcurrentDownloads,
+ const maps=liveDemands(),tiers=[0,0,0,0];
+ for(const job of downloads.queue)tiers[priority(job.id,maps)]++;
+ const staleActive=[...downloads.running].filter(job=>priority(job.id,maps)===3).length;
+ return {focusQueued:tiers[0],visibleQueued:tiers[1],lodQueued:tiers[2],staleQueued:tiers[3],staleActive,
+  trackedSources:downloads.status.size,received:downloads.received,failed:downloads.failed,
+  nullResults:downloads.nullResults,rejections:downloads.rejections,
+  active:downloads.active,queued:downloads.queue.length,max:config.performance.maxConcurrentDownloads,
   peak:downloads.peak,started:downloads.started,finished:downloads.finished,retries:downloads.retries,retryWaiting:downloads.retryWaiting};
 }
 function progressFor(state){

@@ -21,6 +21,8 @@ export const CONFIG_SCHEMA={
   classification:{enum:["auto","explicit"],description:"Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."},
   adaptive:object({
    enabled:bool(false,"Adapt static models in Full mode to the camera."),
+   profile:{enum:["off","auto","desktop","mobile"],default:"off",description:"Optional frame budget policy in adaptive Full mode."},
+   targetFrameMs:integer(0,100,0,"Override the profile budget in milliseconds. Zero uses the profile default."),
    detailPixels:integer(8,4096,96,"Target projected model size in CSS pixels."),
    hysteresisPercent:integer(1,75,20,"Percentage margin around the detail threshold."),
    dwellMs:integer(100,10000,600,"Minimum time between representation changes."),

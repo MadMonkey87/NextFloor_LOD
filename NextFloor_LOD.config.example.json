@@ -17,6 +17,8 @@
   "defaultColor": "#55585b",
   "adaptive": {
     "enabled": false,
+    "profile": "auto",
+    "targetFrameMs": 0,
     "detailPixels": 96,
     "hysteresisPercent": 20,
     "dwellMs": 600,

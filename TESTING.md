@@ -18,7 +18,7 @@ Regression test coverage includes validated config, classification, fallback geo
 
 Use a test Home Assistant installation or a disposable NextFloor demo plan made with synthetic identifiers. Do not experiment on the only production plan. Record plugin version, actual NextFloor frontend version, browser/device and test date.
 - First run NextFloor natively without the plugin and record baseline behavior.
-- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.2.1.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
+- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.3.0.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
 - Start with no optional config files, then add copies of the example JSON with the .example suffix removed. Use separate test config for overrides. Missing optional files (404/410) are permitted; invalid JSON/schema/network errors should not silently produce a partially configured viewer.
 - Hard-reload with fresh browser cache for cold-load cases. Verify both desktop and a slower mobile device where possible.
 - Do not assume registration success implies the rendering hook is active: inspect `NextFloorLODStatus()` and the actual scene.
@@ -75,3 +75,9 @@ Run the [synthetic browser comparison](benchmarks/README.md) on desktop and mobi
 ## 1.2.1 motion check
 
 With adaptive detail enabled and a warm cache, record `NextFloorLODStatus()[0].adaptive.changes` after the initial fit. Zoom continuously across a threshold for several seconds. Confirm the count stays constant during motion, including when reversing direction. Stop beyond the threshold and check for a change after the 600 ms idle delay and any remaining dwell time. Repeat with `idleMs` set to zero for comparison.
+
+## 1.3 performance profiles
+
+Run `npm run benchmark` to compare the same 64-model scene across profiles. The replay injects 48 moving frames at 34 ms intervals with 26 ms of simulated synchronous work. Expect zero changes during movement, followed by one desktop update after settling. The desktop profile retains 32 detailed models and a three-request ceiling. Mobile and off retain 64 and four. These counts describe a simulated load trace.
+
+In HA, repeat the same camera path with off, desktop, mobile and auto. Record the resolved profile, frame and render medians, step, effective threshold, active requests and rebuild counts. Check idle tabs, a capped display, intermittent spikes and sustained load followed by recovery. Verify a second viewer can use remaining shared slots. Switch away from Full and disable while requests are queued. Confirm the original limits return and no transfers are cancelled.

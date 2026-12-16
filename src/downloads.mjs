@@ -1,3 +1,4 @@
+import {sourceLimit} from "./policy.mjs";
 import {config} from "./configuration.mjs";
 import {LOG} from "./constants.mjs";
 // NextFloor has one shared source/cache, not one per viewer. Limit the
@@ -28,24 +29,32 @@ function priority(id,maps){
  for(const map of maps)rank=Math.min(rank,map.get(id)??3);
  return rank;
 }
+function atSourceLimit(state){
+ return (state.activeSources??0)>=sourceLimit(state.adaptive?.policy);
+}
 function nextJob(){
  const maps=liveDemands();
- let best=0,rank=3;
+ let best=-1,rank=4;
  // Strict comparison retains FIFO order within each tier.
  for(let i=0;i<downloads.queue.length&&rank>0;i++){
-  const candidate=priority(downloads.queue[i].id,maps);
+  const {state,id}=downloads.queue[i];
+  if(atSourceLimit(state))continue;
+  const candidate=priority(id,maps);
   if(candidate<rank){best=i;rank=candidate;}
  }
- return downloads.queue.splice(best,1)[0];
+ return best<0?null:downloads.queue.splice(best,1)[0];
 }
-function pumpDownloads(){
+export function pumpDownloads(){
  while(downloads.active<config.performance.maxConcurrentDownloads&&downloads.queue.length){
   const job=nextJob();
+  if(!job)break;
+  job.state.activeSources=(job.state.activeSources??0)+1;
   downloads.running.add(job);
   downloads.active++;downloads.started++;job.attempt++;
   downloads.peak=Math.max(downloads.peak,downloads.active);
   downloads.status.set(job.id,{phase:"loading",at:Date.now(),attempt:job.attempt});
   const finish=(phase,value,error)=>{
+   job.state.activeSources--;
    downloads.running.delete(job);
    if(phase==="failed")downloads[error?"rejections":"nullResults"]++;
    downloads.active--;downloads.finished++;
@@ -86,7 +95,7 @@ export function enqueueDownload(source,id,state){
  return new Promise((resolve,reject)=>{
   downloads.status.set(id,{phase:"queued",at:Date.now(),attempt:0});
   downloads.queue.push({source,id,state,resolve,reject,attempt:0,retries:config.performance.downloadRetries,delay:config.performance.retryDelayMs});
-  pumpDownloads();
+  if(!atSourceLimit(state))pumpDownloads();
  });
 }
 export function downloadStatus(){

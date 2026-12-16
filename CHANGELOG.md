@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0 — Optional adaptive performance profiles
+
+- Add desktop, mobile and automatic frame budgets with an optional manual target. Existing configurations keep the policy off.
+- Adjust detail and per-viewer download limits gradually under sustained load. Preserve camera settling, the shared concurrency ceiling and in-flight requests.
+- Add per-viewer policy diagnostics and a repeatable synthetic motion replay.
+
 ## 1.2.1 — Camera settling delay
 
 - Keep the current detail during camera movement. Wait for 600 ms of stillness by default, including when a previous dwell timer is pending. Set `adaptive.idleMs` to zero to restore interval-only sampling.

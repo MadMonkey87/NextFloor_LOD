@@ -1,3 +1,5 @@
+import {createPolicy,effectivePixels,recordFrame} from "./policy.mjs";
+import {pumpDownloads} from "./downloads.mjs";
 import {config} from "./configuration.mjs";
 import {cameraCandidate} from "./classification.mjs";
 import {focusLevel} from "./scope.mjs";
@@ -72,7 +74,7 @@ function scheduleSample(v,state,delay=0){
   try{changed=sampleCamera(v,state);}
   catch{
    changed=a.items.size>0;
-   a.items.clear();a.data=null;a.failed=true;
+   a.items.clear();a.data=null;a.failed=true;releasePolicy(a);
   }
   if(changed&&!state.disposed){
    a.changes++;
@@ -88,7 +90,7 @@ function sampleCamera(v,state){
  let wait=Infinity,changed=false;
  a.matrix=null;
  if(data&&!v.furnish){
-  const matrix=projection(data);
+  const matrix=projection(data),threshold=effectivePixels(a.policy);
   const offsets=new Map((v.floors??[]).map(fv=>[fv.floor.id,fv.ty??0]));
   a.matrix=matrix;a.offsets=offsets;
   for(const {floor,f,level,prefetch} of a.candidates){
@@ -97,7 +99,7 @@ function sampleCamera(v,state){
     const old=a.items.get(f),previous=old?.initial?null:old;
     const factor=previous?(previous.detail?1-band:1+band):1;
     const pixels=projectedPixels(f,base,matrix,data[32],data[33],previous?.detail?0.05:0);
-    let detail=pixels>=options.detailPixels*factor;
+    let detail=pixels>=threshold*factor;
     if(prefetch)detail=detail&&nearby(f,state.scope.room.points,options.prefetchCm/100/factor);
     if(previous&&detail!==previous.detail&&now-previous.since<options.dwellMs){
      wait=Math.min(wait,previous.since+options.dwellMs-now);
@@ -113,6 +115,11 @@ function sampleCamera(v,state){
  if(wait<Infinity)scheduleSample(v,state,wait);
  return changed;
 }
+function releasePolicy(a){
+ if(!a.policy)return;
+ a.policy=null;
+ pumpDownloads();
+}
 export function prepareCamera(v,state){
  const a=state.adaptive;
  if(!a||a.failed)return;
@@ -120,7 +127,10 @@ export function prepareCamera(v,state){
  a.building=v.building;a.scope=state.scope.key;a.mode=state.mode;a.index=state.index;
  clearTimeout(a.timer);a.timer=null;a.idleUntil=0;a.observed=null;
  a.items.clear();a.candidates=[];a.data=null;
- if(!v.building||state.mode!=="full")return;
+ if(!v.building||state.mode!=="full"){
+  releasePolicy(a);
+  return;
+ }
  for(const floor of v.building.floors){
   if(state.scope.byFloor.get(floor.id)==="hidden")continue;
   for(const f of floor.furniture??[]){
@@ -130,6 +140,8 @@ export function prepareCamera(v,state){
    if(level==="focus"||prefetch)a.candidates.push({floor,f,level,prefetch});
   }
  }
+ if(!a.candidates.length)releasePolicy(a);
+ else if(!a.policy)a.policy=createPolicy();
  // setBuilding fits the camera after its first synchronous rebuild.
  // Use safe fallbacks until render supplies the fitted view matrix.
  if(a.awaitFit&&!v.furnish&&cameraData(v)){
@@ -146,12 +158,20 @@ export function watchCamera(v,state){
  state.descriptors.set("render",Object.getOwnPropertyDescriptor(v,"render"));
  const a=state.adaptive={awaitFit:!v.building,items:new Map(),samples:0,changes:0,last:-Infinity,timer:null};
  v.render=function(...args){
+  const policy=a.policy;
+  const start=policy?performance.now():0;
   const result=render.apply(this,args);
+  const cost=policy?performance.now()-start:0;
   const firstFit=a.awaitFit;
   a.awaitFit=false;
   if(!state.disposed&&!a.failed&&state.mode==="full"&&this.building&&a.candidates?.length){
    const data=cameraData(this,a.observed);
    const moved=data!==a.observed;
+   if(policy&&policy===a.policy){
+    const moving=!!data&&moved&&!firstFit&&!this.furnish&&!globalThis.document?.hidden;
+    const previousStep=policy.step;
+    if(recordFrame(policy,start,cost,moving)&&policy.step<previousStep)pumpDownloads();
+   }
    if(moved){
     a.observed=data;
     a.idleUntil=data&&!firstFit?performance.now()+config.adaptive.idleMs:0;
@@ -170,5 +190,5 @@ export function outsideCamera(state,f,floor){
 }
 export function stopCamera(state){
  const a=state.adaptive;
- if(a){clearTimeout(a.timer);a.items.clear();a.candidates=[];a.building=null;a.index=null;state.adaptive=null;}
+ if(a){clearTimeout(a.timer);a.items.clear();a.candidates=[];a.building=null;a.index=null;state.adaptive=null;releasePolicy(a);}
 }

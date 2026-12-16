@@ -34,8 +34,8 @@ As of now this is just a proof of concept. It works quiet well but it might brea
 
 ## Installation
 
-1. Copy `NextFloor_LOD_v1.2.1.js` to Home Assistant's `/config/www/` directory.
-2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.2.1.js` in NextFloor.
+1. Copy `NextFloor_LOD_v1.3.0.js` to Home Assistant's `/config/www/` directory.
+2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.3.0.js` in NextFloor.
 3. Hard-reload the page. Do not run multiple versions concurrently.
 
 ### Updating from a development build
@@ -99,7 +99,7 @@ Example configuration:
 
 A matching config rule must reference the geometry. The JSON schemas in `schemas/` support VS Code and other compatible editors. Strict validation rejects unknown fields and invalid values. Invalid configuration leaves the native view active rather than silently overriding settings.
 
-## Camera-aware detail in 1.2.1
+## Camera-aware detail in 1.3.0
 
 This experimental option applies only to Full. Add the following to your configuration, keeping your other keys, and reload the viewer.
 
@@ -123,6 +123,34 @@ The plugin projects each eligible static model's rotated bounds into CSS pixels.
 The first synchronous build can use temporary fallbacks until the camera fits the scene. Structural items, recognized interactive models, selected furniture, explicitly assigned models and items without safe dimensions or mount height bypass camera simplification. Furnishing mode suspends camera adaptation. Existing floor and room restrictions still apply. Set `prefetchCm` above zero to allow projected, sufficiently large static models just beyond the focused room boundary on the same floor. The distance uses model centres. Hidden floors remain excluded.
 
 Check `NextFloorLODStatus()[0].adaptive` for camera availability, candidates, samples and camera-triggered rebuilds. The feature relies on the private render method, viewport size and camera matrices. Missing capabilities leave ordinary Full behavior in place. Remove the adaptive block or set `enabled` to false to restore the default.
+
+### Optional performance profiles
+
+To let the plugin adapt to sustained rendering load, add `"profile": "auto"` inside the `adaptive` block and keep `enabled` true. Existing configurations retain fixed thresholds and concurrency by default.
+
+| Profile | Frame budget | Behavior |
+| --- | --- | --- |
+| `off` | None | Keep the configured camera threshold and download limit |
+| `desktop` | 17 ms | Aim for more frequent frames |
+| `mobile` | 33 ms | Allow more work per frame before simplifying |
+| `auto` | 17 or 33 ms | Select mobile for a coarse primary pointer and desktop otherwise |
+
+Set `targetFrameMs` to a positive integer up to 100 to override an active profile's budget. Zero uses its default. The budget guides detail decisions and does not set an FPS limit. For example, use this configuration to try automatic selection with the existing settling delay.
+
+```json
+{
+  "schemaVersion": 1,
+  "adaptive": {
+    "enabled": true,
+    "profile": "auto",
+    "idleMs": 600
+  }
+}
+```
+
+Each viewer measures intervals between moving frames and time spent in the host render call. It checks the last 24 samples every 12 samples. Two consecutive overloaded windows raise the threshold by 35% of the configured base and lower the viewer's download limit by one. Four light windows reverse one step. Each window needs 18 qualifying samples. Changes are separated by at least four seconds, with up to three steps and at least one download slot. Running transfers finish normally. Camera detail decisions still wait for the configured idle delay.
+
+Inspect `NextFloorLODStatus()[0].adaptive.policy` for the resolved profile, median frame interval and render duration, current step, threshold and download limit. Measurements start after 24 valid intervals. The step resets when leaving Full. Display preferences and native shadows, lighting and resolution remain unchanged.
 
 ## Compatibility and recovery
 
@@ -148,7 +176,7 @@ Node.js 22+; no npm dependencies.
 
 - `npm run build`: generates the single installable JS and both editor schemas from the ES modules in `src/`. Edit the source files, not the generated output.
 - `npm test`: portable test suites covering configuration/schema, classification, controls, startup, localization, retries and native fallback. GitHub Actions workflow included.
-- `npm run benchmark`: synthetic 1,000-object CPU classification and box-generation benchmark; it does not measure FPS, GPU, GLB load time or actual render cost.
+- `npm run benchmark`: synthetic 1,000-object CPU classification, box generation and a 64-model replay with simulated frame timings; it does not measure FPS, GPU, GLB load time or actual render cost.
 
 See [the browser benchmark](benchmarks/README.md) for repeatable desktop and mobile floor switches.
 

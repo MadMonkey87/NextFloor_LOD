@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {configure,texts,createPackIndex,levelFor} from "../NextFloor_LOD_v1.2.1.js";
+import {configure,texts,createPackIndex,levelFor} from "../NextFloor_LOD_v1.3.0.js";
 configure();
 const de=texts({hass:{language:"de-CH"}});
 assert.deepEqual(de.labels,["Grundriss","Möbel","Details","Full"]);

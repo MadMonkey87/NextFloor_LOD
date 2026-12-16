@@ -1,3 +1,4 @@
+import {policyStatus} from "./policy.mjs";
 import {outsideCamera,prepareCamera,watchCamera,stopCamera} from "./adaptive.mjs";
 import {VIEW,MODES,normalizeMode,LOG,TESTED_VERSION,has} from "./constants.mjs";
 import {config} from "./configuration.mjs";
@@ -250,7 +251,7 @@ export function viewerStatus(v){
  });
  const memory=v.renderer?.info?.memory;
  const resources={geometries:memory?.geometries??null,textures:memory?.textures??null};
- const adaptive={enabled:config.adaptive.enabled,available:!!s.adaptive?.data,candidates:s.adaptive?.items.size??0,samples:s.adaptive?.samples??0,changes:s.adaptive?.changes??0};
+ const adaptive={policy:policyStatus(s.adaptive?.policy),enabled:config.adaptive.enabled,available:!!s.adaptive?.data,candidates:s.adaptive?.items.size??0,samples:s.adaptive?.samples??0,changes:s.adaptive?.changes??0};
  return {patched:true,adaptive,resources,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
 }
 

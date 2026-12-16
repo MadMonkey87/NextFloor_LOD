@@ -1,5 +1,5 @@
 import {performance} from "node:perf_hooks";
-import {configure,createPackIndex,representation,simplifiedParts,MODES} from "./NextFloor_LOD_v1.2.1.js";
+import {configure,createPackIndex,representation,simplifiedParts,MODES} from "./NextFloor_LOD_v1.3.0.js";
 configure();
 const pack={id:"demo",items:[{id:"oak_table",mesh:"oak_table",parts:[{shape:"box",w:1,d:1,h:.05}]}]};
 const index=createPackIndex([pack]),floor={id:"benchmark"};
@@ -19,3 +19,9 @@ for(const mode of MODES){
 }
 console.log("1,000 synthetic objects; CPU classification + box generation only; no GPU, network or GLB parsing.");
 console.table(rows);
+
+const {replayPolicy}=await import("./benchmarks/policy.mjs");
+console.log("Synthetic 64-model camera replay. Simulated 34 ms frame intervals and 26 ms render work. Counts only.");
+const traces=[];
+for(const profile of ["off","desktop","mobile"])traces.push(await replayPolicy(profile));
+console.table(traces);

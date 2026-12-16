@@ -1,6 +1,6 @@
 # Known limitations, integration pitfalls and historical lessons
 
-This file separates observations from unverified risks. Version 1.2.1 is a release candidate; a complete live-HA acceptance run is not recorded here.
+This file separates observations from unverified risks. Version 1.3.0 is a release candidate; a complete live-HA acceptance run is not recorded here.
 
 ## Current limitations
 - NextFloor private viewer methods and DOM controls are not a stable external API. The locally examined frontend is 0.39.0. Other versions are permitted if capabilities match, with an unverified warning; this is not a compatibility guarantee.
@@ -31,3 +31,7 @@ On failure, preserve or restore native view controls and original method descrip
 ## Experimental camera policy
 
 The 1.2 camera integration follows the private [0.39.0 viewer](https://github.com/therealMRBK/NextFloor/blob/v0.39.0/frontend/src/viewer/viewer3d.ts). Synthetic tests cover perspective and orthographic matrices. Live camera movement, device performance and fallback placement still need HA validation. Projected bounds cannot detect occlusion by walls. Floor projection uses the requested target lift when available. A detailed model may stay loaded after leaving the view because the host owns the shared cache.
+
+## Performance profiles
+
+The policy measures synchronous render work and moving frame intervals. It cannot isolate GPU time or detect every frame limiter. Low cadence alone cannot trigger simplification. A GPU-bound scene with little synchronous work may stay at the configured detail. Automatic profile selection uses pointer precision as a heuristic. Choose a fixed profile for hybrid devices if needed. The shared source limit applies to requests initiated by each viewer, even when other viewers reuse the host promise.

@@ -1,6 +1,6 @@
 import {mock} from "node:test";
 import assert from "node:assert/strict";
-import {configure,patchLiveViewer,disableViewer,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.2.1.js";
+import {configure,patchLiveViewer,disableViewer,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.3.0.js";
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];

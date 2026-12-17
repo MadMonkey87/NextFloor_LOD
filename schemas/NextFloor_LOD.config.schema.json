@@ -72,6 +72,13 @@
           "default": 600,
           "description": "Minimum time between representation changes."
         },
+        "detailHoldMs": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 60000,
+          "default": 3000,
+          "description": "Keep detail after the camera first requests a simpler representation. Zero disables the extra delay."
+        },
         "idleMs": {
           "type": "integer",
           "minimum": 0,

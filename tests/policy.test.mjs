@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {configure,createPolicy,recordFrame,policyStatus,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.3.0.js";
+import {configure,createPolicy,recordFrame,policyStatus,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.3.2.js";
 import {replayPolicy} from "../benchmarks/policy.mjs";
 
 const fixed=await replayPolicy("off");

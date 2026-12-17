@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.2 — Keep detail after zooming out
+
+- Keep untested frontend versions visible in diagnostics without a console warning.
+- Hold detailed models for three seconds after the first camera sample requesting simplification. Returning to detail cancels the pending change. Configure `adaptive.detailHoldMs` from 0 to 60000 ms.
+- Keep the existing camera settling and minimum dwell settings. No configuration migration is needed.
+
 ## 1.3.0 — Optional adaptive performance profiles
 
 - Add desktop, mobile and automatic frame budgets with an optional manual target. Existing configurations keep the policy off.

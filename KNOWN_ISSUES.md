@@ -1,9 +1,9 @@
 # Known limitations, integration pitfalls and historical lessons
 
-This file separates observations from unverified risks. Version 1.3.0 is a release candidate; a complete live-HA acceptance run is not recorded here.
+This file separates observations from unverified risks. Version 1.3.2 is a release candidate; a complete live-HA acceptance run is not recorded here.
 
 ## Current limitations
-- NextFloor private viewer methods and DOM controls are not a stable external API. The locally examined frontend is 0.39.0. Other versions are permitted if capabilities match, with an unverified warning; this is not a compatibility guarantee.
+- NextFloor private viewer methods and DOM controls are not a stable external API. The locally examined frontend is 0.39.0. Other versions are permitted if capabilities match, with unverified status in diagnostics; this is not a compatibility guarantee.
 - Native fallback geometry varies in visual accuracy. Incorrect normals, missing legs, overly simple boxes or inaccurate dimensions in an asset's fallback may require a better pack fallback or a custom geometry/replacement GLB. The plugin is not an automatic mesh simplifier or normal repair tool.
 - Automatic classification is heuristic, based on native types, functional metadata and normalized model/item names. Unknown items default to Details. Explicit rules may be necessary; names alone cannot reliably identify structural geometry.
 - Fallback boxes require valid positive dimensions, coordinates and explicit mount height. Retaining the native representation is preferable to placing an implicitly mounted object at the wrong height.

@@ -1,15 +1,8 @@
-import {TESTED_VERSION,VIEW,LOG} from "./constants.mjs";
+import {TESTED_VERSION,VIEW} from "./constants.mjs";
 import {config} from "./configuration.mjs";
 export const blockedViewers=new WeakMap();
 // Add exact frontend versions only after an incompatibility is confirmed.
 const KNOWN_INCOMPATIBLE_VERSIONS=new Set();
-const warnedVersions=new Set();
-export function warnUntestedVersion(compatibility){
- const {ok,version,verifiedVersion,testedVersion}=compatibility;
- if(!ok||!version||verifiedVersion||warnedVersions.has(version))return;
- warnedVersions.add(version);
- console.warn(LOG,"Untested NextFloor version "+version+" (tested "+testedVersion+"). Required hooks are available; continuing with LOD enabled.");
-}
 export function parentHost(el){
  let node=el,seen=new Set();
  while(node&&!seen.has(node)){

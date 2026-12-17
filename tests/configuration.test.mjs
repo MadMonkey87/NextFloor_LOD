@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {configure,createPackIndex,levelFor,representation,MODES,normalizeMode,patchLiveViewer,setDisplayMode,viewerStatus,disableViewer} from "../NextFloor_LOD_v1.3.0.js";
+import {configure,createPackIndex,levelFor,representation,MODES,normalizeMode,patchLiveViewer,setDisplayMode,viewerStatus,disableViewer} from "../NextFloor_LOD_v1.3.2.js";
 assert.deepEqual(MODES,["floorplan","furniture","details","full"]);
 assert.equal(normalizeMode("floorplan"),"floorplan");
 assert.equal(normalizeMode("furniture"),"furniture");

@@ -101,13 +101,20 @@ function sampleCamera(v,state){
     const pixels=projectedPixels(f,base,matrix,data[32],data[33],previous?.detail?0.05:0);
     let detail=pixels>=threshold*factor;
     if(prefetch)detail=detail&&nearby(f,state.scope.room.points,options.prefetchCm/100/factor);
-    if(previous&&detail!==previous.detail&&now-previous.since<options.dwellMs){
-     wait=Math.min(wait,previous.since+options.dwellMs-now);
-     detail=previous.detail;
+    // Measure the hold from the first request to simplify, even when the
+    // model has been detailed for a long time. Returning to detail cancels it.
+    let holdUntil=0;
+    if(previous&&detail!==previous.detail){
+     if(!detail)holdUntil=previous.holdUntil||now+options.detailHoldMs;
+     const remaining=Math.max(previous.since+options.dwellMs,holdUntil)-now;
+     if(remaining>0){
+      wait=Math.min(wait,remaining);
+      detail=previous.detail;
+     }else holdUntil=0;
     }
     const override=level==="focus"?!detail:detail;
     if(override!==!!old?.override)changed=true;
-    next.set(f,{detail,override,since:detail===previous?.detail?previous.since:now});
+    next.set(f,{detail,override,holdUntil,since:detail===previous?.detail?previous.since:now});
   }
  }
  for(const [f,old] of a.items)if(old.override&&!next.has(f))changed=true;

@@ -1,11 +1,11 @@
 import {mock} from "node:test";
 import assert from "node:assert/strict";
-import {configure,patchLiveViewer,disableViewer,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.3.0.js";
+import {configure,patchLiveViewer,disableViewer,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.3.2.js";
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
 const model=(id,extra={})=>({id,mesh:id,type:"own_model",x:0,z:0,mount_y:-.5,w:1,h:1,d:1,...extra});
-const options={enabled:true,idleMs:0,intervalMs:100,dwellMs:300,detailPixels:100};
+const options={enabled:true,detailHoldMs:0,idleMs:0,intervalMs:100,dwellMs:300,detailPixels:100};
 function viewer(items,adaptive=options,extra={}){
  configure({schemaVersion:1,adaptive,performance:{rebuildBatchMs:0},meshLevels:{pinned:"full"}});
  const floor={id:"main",elevation:0,furniture:items};
@@ -115,7 +115,7 @@ function advance(ms){
  mock.timers.tick(ms);
 }
 try{
- v=viewer([model("idle")],{enabled:true,dwellMs:1500});
+ v=viewer([model("idle")],{enabled:true,detailHoldMs:0,dwellMs:1500});
  v.rebuild();
  for(let i=0;i<8;i++){
   zoom(v,30+i);
@@ -148,8 +148,37 @@ try{
  v.dispose();
  advance(1000);
  assert.equal(viewerStatus(v).rebuilds.total,2);
+
+ // A long-visible model gets a fresh hold after the camera settles.
+ v=viewer([model("held")],{enabled:true});
+ v.rebuild();
+ advance(10000);
+ zoom(v,40);
+ advance(600);
+ advance(2000);
+ assert.deepEqual(v.models,["held"]);
+ zoom(v,150);
+ advance(600);
+ advance(1000);
+ assert.equal(viewerStatus(v).rebuilds.total,1);
+ zoom(v,40);
+ advance(600);
+ advance(2999);
+ assert.deepEqual(v.models,["held"]);
+ advance(1);
+ assert.deepEqual(v.models,[]);
+ zoom(v,150);
+ advance(600);
+ assert.deepEqual(v.models,["held"]);
+ assert.equal(viewerStatus(v).rebuilds.total,3);
+ zoom(v,40);
+ advance(600);
+ v.dispose();
+ advance(5000);
+ assert.equal(viewerStatus(v).rebuilds.total,3);
 }finally{
  mock.timers.reset();
  mock.restoreAll();
 }
 assert.throws(()=>configure({schemaVersion:1,adaptive:{idleMs:-1}}),/idleMs/);
+assert.throws(()=>configure({schemaVersion:1,adaptive:{detailHoldMs:-1}}),/detailHoldMs/);

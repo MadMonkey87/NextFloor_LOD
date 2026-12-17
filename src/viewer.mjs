@@ -2,7 +2,7 @@ import {policyStatus} from "./policy.mjs";
 import {outsideCamera,prepareCamera,watchCamera,stopCamera} from "./adaptive.mjs";
 import {VIEW,MODES,normalizeMode,LOG,TESTED_VERSION,has} from "./constants.mjs";
 import {config} from "./configuration.mjs";
-import {blockedViewers,checkCompatibility,patchMethods,warnUntestedVersion} from "./compatibility.mjs";
+import {blockedViewers,checkCompatibility,patchMethods} from "./compatibility.mjs";
 import {createPackIndex,aliasFurniture,simplifiedParts,meshOf,levelFor,replacementFallback} from "./classification.mjs";
 import {loadingScope,scopedChoice,focusLevel,withParked} from "./scope.mjs";
 import {setDemand,enqueueDownload,downloadStatus,reportProgress} from "./downloads.mjs";
@@ -216,7 +216,6 @@ export function patchLiveViewer(v,packs,component=null){
   return dispose.apply(this,args);
  };
  watchCamera(v,state);
- warnUntestedVersion(compatibility);
  return true;
  }catch(e){
   if(v[VIEW])disableViewer(v,errorMessage(e),false);else rememberBlocked(v,errorMessage(e),compatibility);

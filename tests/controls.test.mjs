@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {configure,texts,showProgress,hookPanel,hookComponent,syncPanel,viewerStatus,disableViewer} from '../NextFloor_LOD_v1.3.0.js';
+import {configure,texts,showProgress,hookPanel,hookComponent,syncPanel,viewerStatus,disableViewer} from '../NextFloor_LOD_v1.3.2.js';
 configure();
 let saved=new Map([["nextfloor.lod.display-mode","furniture"]]);
 globalThis.localStorage={getItem:k=>saved.get(k)??null,setItem:(k,v)=>saved.set(k,v)};
@@ -40,7 +40,7 @@ try{
  assert.equal(viewerStatus(view.viewer).compatibility.version,"0.40.0");
  assert.equal(viewerStatus(view.viewer).compatibility.verifiedVersion,false);
  assert.equal(select().value,"furniture");
- assert.equal(versionWarnings.filter(s=>s.includes("Untested NextFloor version")).length,1);
+ assert.deepEqual(versionWarnings,[]);
 }finally{console.warn=originalWarn;}
 const p2=panelFactory();syncPanel(p2.panel);assert.equal(p2.select().value,"furniture");
 class View{

@@ -1,7 +1,7 @@
 // Replay a fixed motion trace through the real viewer hooks. All timing
 // inputs are simulated. Only the resulting placement counts are measured.
 import {mock} from "node:test";
-import {configure,patchLiveViewer,viewerStatus} from "../NextFloor_LOD_v1.3.0.js";
+import {configure,patchLiveViewer,viewerStatus} from "../NextFloor_LOD_v1.3.2.js";
 
 function makeViewer(render){
  const matrix=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
@@ -36,6 +36,7 @@ export async function replayPolicy(profile,{cost=26,gap=34,targetFrameMs=0,check
   }
   const moving=viewerStatus(v);
   advance(600);
+  advance(3000);
   const settled=viewerStatus(v);
   if(check){
    other=makeViewer(()=>{});

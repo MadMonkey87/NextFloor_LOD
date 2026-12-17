@@ -1,6 +1,6 @@
 import {config} from "./configuration.mjs";
 import {LOG,STORE,VIEW,PANEL,START,MODES,normalizeMode,lifecycle} from "./constants.mjs";
-import {parentHost,checkCompatibility,hostVersion,warnUntestedVersion} from "./compatibility.mjs";
+import {parentHost,checkCompatibility,hostVersion} from "./compatibility.mjs";
 import {texts} from "./localization.mjs";
 import {patchLiveViewer,disableViewer,setDisplayMode,errorMessage,rememberBlocked} from "./viewer.mjs";
 export function showProgress(el,p){
@@ -66,7 +66,6 @@ export function connect(el){
   if(!state.compatibility.version&&hostVersion(el)){
    state.compatibility=checkCompatibility(v,el);
    if(!state.compatibility.ok){disableViewer(v,state.compatibility.reason,true);return false;}
-   warnUntestedVersion(state.compatibility);
   }
   state.component=el;state.onProgress=progress=>showProgress(el,progress);
   state.onDisable=()=>{hideProgress(el);restorePanel(parentPanel(el),state.nativePlain);};

@@ -34,8 +34,8 @@ As of now this is just a proof of concept. It works quiet well but it might brea
 
 ## Installation
 
-1. Copy `NextFloor_LOD_v1.3.0.js` to Home Assistant's `/config/www/` directory.
-2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.3.0.js` in NextFloor.
+1. Copy `NextFloor_LOD_v1.3.2.js` to Home Assistant's `/config/www/` directory.
+2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.3.2.js` in NextFloor.
 3. Hard-reload the page. Do not run multiple versions concurrently.
 
 ### Updating from a development build
@@ -99,7 +99,7 @@ Example configuration:
 
 A matching config rule must reference the geometry. The JSON schemas in `schemas/` support VS Code and other compatible editors. Strict validation rejects unknown fields and invalid values. Invalid configuration leaves the native view active rather than silently overriding settings.
 
-## Camera-aware detail in 1.3.0
+## Camera-aware detail in 1.3.2
 
 This experimental option applies only to Full. Add the following to your configuration, keeping your other keys, and reload the viewer.
 
@@ -111,6 +111,7 @@ This experimental option applies only to Full. Add the following to your configu
     "detailPixels": 96,
     "hysteresisPercent": 20,
     "dwellMs": 600,
+    "detailHoldMs": 3000,
     "idleMs": 600,
     "intervalMs": 200,
     "prefetchCm": 0
@@ -119,6 +120,8 @@ This experimental option applies only to Full. Add the following to your configu
 ```
 
 The plugin projects each eligible static model's rotated bounds into CSS pixels. Small or off-screen models use existing pack or box fallbacks. With these settings, a simplified model needs about 115 pixels to regain detail. A detailed model keeps it down to about 77 pixels. Changes normally wait at least 600 ms between switches per model. During motion the current detail is retained. Camera updates wait for 600 ms of stillness after the last change in position, projection or viewport size. The minimum sample interval still applies. Set `idleMs` to 0 for the previous interval-only behavior. Native scene changes and download completions may still trigger rebuilds. A sample requests a rebuild only when representation decisions change.
+
+When a camera sample first requests less detail, the model keeps its detailed representation for another three seconds. With the default 600 ms idle delay, simplification normally happens about 3.6 seconds after motion stops. Zooming back in before the next downgrade cancels it. This hold never delays a return to detail. Set `adaptive.detailHoldMs` to 5000 for five seconds or 0 for the previous behavior. The hold overlaps the minimum dwell time and resets on floor, room or mode changes.
 
 The first synchronous build can use temporary fallbacks until the camera fits the scene. Structural items, recognized interactive models, selected furniture, explicitly assigned models and items without safe dimensions or mount height bypass camera simplification. Furnishing mode suspends camera adaptation. Existing floor and room restrictions still apply. Set `prefetchCm` above zero to allow projected, sufficiently large static models just beyond the focused room boundary on the same floor. The distance uses model centres. Hidden floors remain excluded.
 
@@ -154,7 +157,7 @@ Inspect `NextFloorLODStatus()[0].adaptive.policy` for the resolved profile, medi
 
 ## Compatibility and recovery
 
-The plugin uses NextFloor's private viewer hooks. Frontend version 0.39.0 is tested; other versions are enabled automatically if the required hooks exist and can be patched. An untested version produces a console warning once per version and is marked unverified in diagnostics. If the version is unavailable, the same capability checks apply. Only confirmed incompatible versions or failed capability checks prevent activation. Passing the checks does not guarantee compatibility.
+The plugin uses NextFloor's private viewer hooks. Frontend version 0.39.0 is tested; other versions are enabled automatically if the required hooks exist and can be patched. Diagnostics mark untested versions as unverified without logging a console warning. If the version is unavailable, the same capability checks apply. Only confirmed incompatible versions or failed capability checks prevent activation. Passing the checks does not guarantee compatibility.
 
 Recoverable patch errors restore the native viewer methods and controls. Source requests that reject or return null are retried once by default after 500 ms, before NextFloor caches the result. Malformed GLBs are not retried. Reload after exhausted failures, because NextFloor caches negative results.
 

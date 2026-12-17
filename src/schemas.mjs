@@ -19,6 +19,18 @@ export const CONFIG_SCHEMA={
   $schema:{type:"string",description:"Optional editor schema URI."},
   schemaVersion:{const:1},language:{enum:["auto","de","en"],default:"auto"},
   classification:{enum:["auto","explicit"],description:"Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."},
+  adaptive:object({
+   enabled:bool(false,"Adapt static models in Full mode to the camera."),
+   profile:{enum:["off","auto","desktop","mobile"],default:"off",description:"Optional frame budget policy in adaptive Full mode."},
+   targetFrameMs:integer(0,100,0,"Override the profile budget in milliseconds. Zero uses the profile default."),
+   detailPixels:integer(8,4096,96,"Target projected model size in CSS pixels."),
+   hysteresisPercent:integer(1,75,20,"Percentage margin around the detail threshold."),
+   dwellMs:integer(100,10000,600,"Minimum time between representation changes."),
+   detailHoldMs:integer(0,60000,3000,"Keep detail after the camera first requests a simpler representation. Zero disables the extra delay."),
+   idleMs:integer(0,5000,600,"Wait after the last camera movement before adapting detail. Zero restores interval-only updates."),
+   intervalMs:integer(100,2000,200,"Minimum interval between camera samples."),
+   prefetchCm:integer(0,1000,0,"Optional distance in centimetres beyond a focused room for visible static models. Zero disables prefetch.")
+  }),
   lazyLoading:object({
    enabled:bool(true,"Limit GLBs to visible/focused floors and rooms."),
    rooms:bool(true,"Defer unfocused rooms."),dimmedFloors:bool(true,"Use LOD on dimmed floors."),

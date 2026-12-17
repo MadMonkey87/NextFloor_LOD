@@ -1,8 +1,8 @@
-export const ID="NextFloor_LOD", LOG="[NextFloor_LOD v1.0.0]";
-export const VIEW=Symbol.for("nextfloor.lod.v1.0.0.view");
-export const START=Symbol.for("nextfloor.lod.v1.0.0.start");
-export const PANEL=Symbol.for("nextfloor.lod.v1.0.0.panel");
-export const ALIAS="nextfloor.lod.runtime.v100";
+export const ID="NextFloor_LOD", LOG="[NextFloor_LOD v1.3.2]";
+export const VIEW=Symbol.for("nextfloor.lod.v1.3.2.view");
+export const START=Symbol.for("nextfloor.lod.v1.3.2.start");
+export const PANEL=Symbol.for("nextfloor.lod.v1.3.2.panel");
+export const ALIAS="nextfloor.lod.runtime.v132";
 export const STORE="nextfloor.lod.display-mode";
 export const TESTED_VERSION="0.39.0";
 export const lifecycle={configuration:null,failed:false};

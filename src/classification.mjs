@@ -144,3 +144,15 @@ export function replacementFallback(f,index){
  const alias=index.byMesh.get(meshOf(f,index))??index.byType.get(f.type);
  return alias?[aliasFurniture(f,alias)]:simplifiedParts(f);
 }
+
+// Camera adaptation is deliberately narrower than manual simplification.
+export function cameraCandidate(f,floor,index){
+ if(!safe(f)||f.tilt_x||f.tilt_z||!meshOf(f,index)||architectural(f,floor,index)||inferredStructure(f,index))return false;
+ const item=packItemFor(f,index);
+ if(f.type!=="own_model"&&!item)return false;
+ if([f,item].some(o=>o&&(o.entity&&o.entity!=="none"||o.power||o.vehicle||o.pet||o.light||o.cover||o.gangs||o.climate||o.household||o.air||o.interactive||o.parts?.some(p=>p.move))))return false;
+ const k=kindOf(f);
+ return !(f.lod_mode||item?.lod_mode||own(config.objectLevels,f.id)||own(config.typeLevels,f.type)||
+  own(config.meshLevels,meshOf(f,index))||own(config.kindLevels,k)||
+  config.levelRules.some(r=>matches(r,f,floor,k))||config.meshReplacements.some(r=>matches(r,f,floor,k)));
+}

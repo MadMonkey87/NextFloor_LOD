@@ -1,6 +1,6 @@
 # NextFloor_LOD
 
-Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.3 frontend. Version 1.0.0 is the initial public release candidate.
+Unofficial Level of Detail (LOD) extension for NextFloor, providing four cumulative display levels. Tested against the locally available NextFloor 0.39.4 frontend.
 
 As of now this is just a proof of concept. It works quiet well but it might break with newer next floor versions and I can only provide limited support.
 
@@ -34,8 +34,8 @@ As of now this is just a proof of concept. It works quiet well but it might brea
 
 ## Installation
 
-1. Copy `NextFloor_LOD_v1.0.0.js` to Home Assistant's `/config/www/` directory.
-2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.0.0.js` in NextFloor.
+1. Copy `NextFloor_LOD_v1.3.2.js` to Home Assistant's `/config/www/` directory.
+2. Disable older versions of the extension (if present) and enable `/local/NextFloor_LOD_v1.3.2.js` in NextFloor.
 3. Hard-reload the page. Do not run multiple versions concurrently.
 
 ### Updating from a development build
@@ -99,15 +99,77 @@ Example configuration:
 
 A matching config rule must reference the geometry. The JSON schemas in `schemas/` support VS Code and other compatible editors. Strict validation rejects unknown fields and invalid values. Invalid configuration leaves the native view active rather than silently overriding settings.
 
+## Camera-aware detail in 1.3.2
+
+This experimental option applies only to Full. Add the following to your configuration, keeping your other keys, and reload the viewer.
+
+```json
+{
+  "schemaVersion": 1,
+  "adaptive": {
+    "enabled": true,
+    "detailPixels": 96,
+    "hysteresisPercent": 20,
+    "dwellMs": 600,
+    "detailHoldMs": 3000,
+    "idleMs": 600,
+    "intervalMs": 200,
+    "prefetchCm": 0
+  }
+}
+```
+
+The plugin projects each eligible static model's rotated bounds into CSS pixels. Small or off-screen models use existing pack or box fallbacks. With these settings, a simplified model needs about 115 pixels to regain detail. A detailed model keeps it down to about 77 pixels. Changes normally wait at least 600 ms between switches per model. During motion the current detail is retained. Camera updates wait for 600 ms of stillness after the last change in position, projection or viewport size. The minimum sample interval still applies. Set `idleMs` to 0 for the previous interval-only behavior. Native scene changes and download completions may still trigger rebuilds. A sample requests a rebuild only when representation decisions change.
+
+When a camera sample first requests less detail, the model keeps its detailed representation for another three seconds. With the default 600 ms idle delay, simplification normally happens about 3.6 seconds after motion stops. Zooming back in before the next downgrade cancels it. This hold never delays a return to detail. Set `adaptive.detailHoldMs` to 5000 for five seconds or 0 for the previous behavior. The hold overlaps the minimum dwell time and resets on floor, room or mode changes.
+
+The first synchronous build can use temporary fallbacks until the camera fits the scene. Structural items, recognized interactive models, selected furniture, explicitly assigned models and items without safe dimensions or mount height bypass camera simplification. Furnishing mode suspends camera adaptation. Existing floor and room restrictions still apply. Set `prefetchCm` above zero to allow projected, sufficiently large static models just beyond the focused room boundary on the same floor. The distance uses model centres. Hidden floors remain excluded.
+
+Check `NextFloorLODStatus()[0].adaptive` for camera availability, candidates, samples and camera-triggered rebuilds. The feature relies on the private render method, viewport size and camera matrices. Missing capabilities leave ordinary Full behavior in place. Remove the adaptive block or set `enabled` to false to restore the default.
+
+### Optional performance profiles
+
+To let the plugin adapt to sustained rendering load, add `"profile": "auto"` inside the `adaptive` block and keep `enabled` true. Existing configurations retain fixed thresholds and concurrency by default.
+
+| Profile | Frame budget | Behavior |
+| --- | --- | --- |
+| `off` | None | Keep the configured camera threshold and download limit |
+| `desktop` | 17 ms | Aim for more frequent frames |
+| `mobile` | 33 ms | Allow more work per frame before simplifying |
+| `auto` | 17 or 33 ms | Select mobile for a coarse primary pointer and desktop otherwise |
+
+Set `targetFrameMs` to a positive integer up to 100 to override an active profile's budget. Zero uses its default. The budget guides detail decisions and does not set an FPS limit. For example, use this configuration to try automatic selection with the existing settling delay.
+
+```json
+{
+  "schemaVersion": 1,
+  "adaptive": {
+    "enabled": true,
+    "profile": "auto",
+    "idleMs": 600
+  }
+}
+```
+
+Each viewer measures intervals between moving frames and time spent in the host render call. It checks the last 24 samples every 12 samples. Two consecutive overloaded windows raise the threshold by 35% of the configured base and lower the viewer's download limit by one. Four light windows reverse one step. Each window needs 18 qualifying samples. Changes are separated by at least four seconds, with up to three steps and at least one download slot. Running transfers finish normally. Camera detail decisions still wait for the configured idle delay.
+
+Inspect `NextFloorLODStatus()[0].adaptive.policy` for the resolved profile, median frame interval and render duration, current step, threshold and download limit. Measurements start after 24 valid intervals. The step resets when leaving Full. Display preferences and native shadows, lighting and resolution remain unchanged.
+
 ## Compatibility and recovery
 
-The plugin uses NextFloor's private viewer hooks. On a recognized frontend version other than 0.39.0, it leaves the native view alone by default. If the version is not available, it checks required methods and reports an unverified version. Advanced users may opt in with `compatibility.allowUntestedVersion: true`; this does not guarantee compatibility.
+The plugin uses NextFloor's private viewer hooks. Frontend version 0.39.0 is tested; other versions are enabled automatically if the required hooks exist and can be patched. Diagnostics mark untested versions as unverified without logging a console warning. If the version is unavailable, the same capability checks apply. Only confirmed incompatible versions or failed capability checks prevent activation. Passing the checks does not guarantee compatibility.
 
 Recoverable patch errors restore the native viewer methods and controls. Source requests that reject or return null are retried once by default after 500 ms, before NextFloor caches the result. Malformed GLBs are not retried. Reload after exhausted failures, because NextFloor caches negative results.
 
 ### Diagnostics
 
 Run `NextFloorLODStatus()` in the browser console to inspect compatibility, current mode, model loading, retry statistics, rebuild statistics and per-floor classification counts. Keys and mode values are in English.
+
+For sharing, use `JSON.stringify(NextFloorLODExport(), null, 2)`. The export omits floor, room, object and mesh identifiers, raw errors and URLs. Review the aggregate counts before sharing. The full status includes identifiers.
+
+- Queued source requests use the highest priority assigned by any active viewer. The selected floor or room comes first, followed by other visible floors, simplified areas with required models and finally stale work. Ties retain queue order. Running transfers finish normally.
+- `representations` records scoped decisions including parked vehicles. `replacementFallbacks` counts replacements still awaiting first placement. Hidden floors may retain geometry. `progress.ready` counts unique placed mesh IDs.
+- Shared `downloads` counts source attempts, null results, rejections, terminal failures, successful transfers and stale work. `trackedSources` counts distinct source keys observed during this session. Cache hits and parser outcomes inside NextFloor are unavailable. Renderer resource counts appear when exposed by the host.
 
 Run `NextFloorLODDisable()` to restore the native view and controls for current viewers. To disable the extension permanently, deactivate it in NextFloor and reload the page.
 
@@ -117,7 +179,9 @@ Node.js 22+; no npm dependencies.
 
 - `npm run build`: generates the single installable JS and both editor schemas from the ES modules in `src/`. Edit the source files, not the generated output.
 - `npm test`: portable test suites covering configuration/schema, classification, controls, startup, localization, retries and native fallback. GitHub Actions workflow included.
-- `npm run benchmark`: synthetic 1,000-object CPU classification and box-generation benchmark; it does not measure FPS, GPU, GLB load time or actual render cost.
+- `npm run benchmark`: synthetic 1,000-object CPU classification, box generation and a 64-model replay with simulated frame timings; it does not measure FPS, GPU, GLB load time or actual render cost.
+
+See [the browser benchmark](benchmarks/README.md) for repeatable desktop and mobile floor switches.
 
 Source code, documentation, diagnostics and configuration use English. Translations and multilingual model-name matching are maintained in the localization module.
 
@@ -125,6 +189,8 @@ Source code, documentation, diagnostics and configuration use English. Translati
 
 - Development builds were tested internally against NextFloor's compiled geometry and GLB loader with mock DOM controls. A live Home Assistant/browser smoke test is still required.
 - NextFloor private viewer hooks and panel controls are version-dependent; support for other NextFloor versions is not guaranteed.
+- The package contains no private house plans, furniture packs or GLBs.
+- Before a public GitHub release: complete a live smoke test and check distribution/compatibility with the NextFloor maintainer.
 
 
 ## License

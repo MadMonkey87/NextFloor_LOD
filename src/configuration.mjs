@@ -11,6 +11,7 @@ export function defaultConfiguration(){
   ...Object.fromEntries(MAPS.map(k=>[k,{}])),
   ...Object.fromEntries(RULES.map(k=>[k,[]])),
   defaultFurnitureRule:null,defaultColor:"#55585b",
+  adaptive:{enabled:false,profile:"off",targetFrameMs:0,detailPixels:96,hysteresisPercent:20,dwellMs:600,detailHoldMs:3000,idleMs:600,intervalMs:200,prefetchCm:0},
   lazyLoading:{enabled:true,rooms:true,dimmedFloors:true,showProgress:true,pendingTimeoutSeconds:90},
   performance:{maxConcurrentDownloads:4,rebuildBatchMs:70,downloadRetries:1,retryDelayMs:500}};
 }
@@ -31,6 +32,7 @@ export function configure(c=defaultConfiguration(),g=defaultGeometry()){
  const classification=c.classification??"auto";
  const defaults=defaultConfiguration();
  const next={...defaults,...c,classification,
+  adaptive:{...defaults.adaptive,...c.adaptive},
   performance:{...defaults.performance,...c.performance},
   lazyLoading:{...defaults.lazyLoading,...c.lazyLoading}};
  // Copy assignment maps so the runtime does not mutate caller-owned maps.

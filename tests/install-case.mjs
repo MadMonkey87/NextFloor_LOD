@@ -23,17 +23,18 @@ globalThis.fetch=async url=>{
  return {ok:status===200,status,json:async()=>value};
 };
 if(caseName==='broken'||caseName==='malformed'){
- await assert.rejects(import('../NextFloor_LOD_v1.0.0.js'),caseName==='broken'?/HTTP 500/:/schemaVersion/);
+ await assert.rejects(import('../NextFloor_LOD_v1.3.2.js'),caseName==='broken'?/HTTP 500/:/schemaVersion/);
  assert.equal(registrations.length,0);
  assert.deepEqual(requests,primary.map(f=>'/local/'+f));
  const v=new View();await v.start();assert(v.started,'native viewer still starts after config failure');
 }else{
- const m=await import('../NextFloor_LOD_v1.0.0.js');
+ const m=await import('../NextFloor_LOD_v1.3.2.js');
  const expected=[...primary];
  assert.deepEqual(requests,expected.map(f=>'/local/'+f));
- assert.deepEqual(registrations,[{id:'NextFloor_LOD',name:'NextFloor_LOD',version:'1.0.0',apiVersion:1}]);
+ assert.deepEqual(registrations,[{id:'NextFloor_LOD',name:'NextFloor_LOD',version:'1.3.2',apiVersion:1}]);
  const l=m.levelFor({type:'bed',id:'x'},{id:'f'},m.createPackIndex([]));
  assert.equal(l,['partial','gone'].includes(caseName)?3:['none','late'].includes(caseName)?1:2);
  assert.equal(typeof window.NextFloorLODStatus,'function');
+ assert.equal(typeof window.NextFloorLODExport,"function");
 }
 console.log('PASS installation case',caseName);

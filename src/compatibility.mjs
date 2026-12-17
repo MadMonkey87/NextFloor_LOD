@@ -1,15 +1,8 @@
-import {TESTED_VERSION,VIEW,LOG} from "./constants.mjs";
+import {TESTED_VERSION,VIEW} from "./constants.mjs";
 import {config} from "./configuration.mjs";
 export const blockedViewers=new WeakMap();
 // Add exact frontend versions only after an incompatibility is confirmed.
 const KNOWN_INCOMPATIBLE_VERSIONS=new Set();
-const warnedVersions=new Set();
-export function warnUntestedVersion(compatibility){
- const {ok,version,verifiedVersion,testedVersion}=compatibility;
- if(!ok||!version||verifiedVersion||warnedVersions.has(version))return;
- warnedVersions.add(version);
- console.warn(LOG,"Untested NextFloor version "+version+" (tested "+testedVersion+"). Required hooks are available; continuing with LOD enabled.");
-}
 export function parentHost(el){
  let node=el,seen=new Set();
  while(node&&!seen.has(node)){
@@ -29,7 +22,7 @@ export function hostVersion(component){
 const requiredMethods=["withoutFurniture","placeMeshes","setPlain","rebuild","setPacks"];
 const optionalMethods=["setBuilding","setGateStates","setParked","setPaintedWalls","setFurnitureColors","setMeshSource","setFloor","selectRoom","setFloorStack","dispose"];
 export const patchMethods=[...requiredMethods,...optionalMethods];
-function writable(v,key){
+export function writable(v,key){
  for(let o=v;o;o=Object.getPrototypeOf(o)){
   const d=Object.getOwnPropertyDescriptor(o,key);
   if(!d)continue;

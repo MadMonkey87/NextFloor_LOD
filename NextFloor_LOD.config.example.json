@@ -15,6 +15,18 @@
   "fallbackRules": [],
   "defaultFurnitureRule": null,
   "defaultColor": "#55585b",
+  "adaptive": {
+    "enabled": false,
+    "profile": "auto",
+    "targetFrameMs": 0,
+    "detailPixels": 96,
+    "hysteresisPercent": 20,
+    "dwellMs": 600,
+    "detailHoldMs": 3000,
+    "idleMs": 600,
+    "intervalMs": 200,
+    "prefetchCm": 0
+  },
   "lazyLoading": {
     "enabled": true,
     "rooms": true,

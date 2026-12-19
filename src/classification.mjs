@@ -65,15 +65,19 @@ export function meshOf(f,index){return f.mesh??packItemFor(f,index)?.mesh;}
 export function architectural(f,floor,index){
  return ["stairs","stairwell"].includes(f.type)||!!packItemFor(f,index)?.hole||config.structuralRules.some(r=>matches(r,f,floor,kindOf(f)));
 }
-export function levelFor(f,floor,index){
- const k=kindOf(f),item=packItemFor(f,index);
- if(architectural(f,floor,index))return 0;
+export function assignedLevel(f,floor,index,k=kindOf(f)){
  const explicit=own(config.objectLevels,f.id)??own(config.typeLevels,f.type)??own(config.meshLevels,meshOf(f,index));
  if(modesOk(explicit))return MODES.indexOf(explicit);
  const kindLevel=own(config.kindLevels,k);
  if(modesOk(kindLevel))return MODES.indexOf(kindLevel);
  const rule=config.levelRules.find(r=>matches(r,f,floor,k));
  if(rule)return MODES.indexOf(rule.level);
+}
+export function levelFor(f,floor,index){
+ const k=kindOf(f),item=packItemFor(f,index);
+ if(architectural(f,floor,index))return 0;
+ const assigned=assignedLevel(f,floor,index,k);
+ if(assigned!==undefined)return assigned;
  const declared=MODES.indexOf(normalizeMode(f.lod_mode??item?.lod_mode));
  if(declared>=0)return declared;
  if(config.classification==="auto"){

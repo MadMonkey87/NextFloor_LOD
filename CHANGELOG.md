@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 — Release candidate
+
+Live Home Assistant acceptance is pending. Existing schema version 1 configurations remain compatible.
+
+- Add opt-in temporary inspection of the selected in-focus item in simplified display modes.
+- Update the reviewed NextFloor viewer reference to 0.39.6 and retain recognition of 0.39.0. Both configuration files retain schema version 1.
+- Add optional device presets for camera, loading and performance settings with a browser override and local editor controls.
+- Add an optional English/German debug overlay showing anonymous representation counts and decision reasons.
+- Add a local configuration editor for assignments, fallback rules, mesh replacements and optional geometry checks.
+- Support exact object IDs under `adaptive.objects` for individual camera thresholds, detail hold times and opt-outs. Existing configurations require no migration.
+
 ## 1.3.2 — Keep detail after zooming out
 
 - Keep untested frontend versions visible in diagnostics without a console warning.

@@ -33,7 +33,7 @@ export function writable(v,key){
 }
 export function checkCompatibility(v,component=null){
  const version=hostVersion(component);
- const result=(ok,reason=null)=>({ok,reason,version,testedVersion:TESTED_VERSION,verifiedVersion:version===TESTED_VERSION});
+ const result=(ok,reason=null)=>({ok,reason,version,testedVersion:TESTED_VERSION,verifiedVersion:version===TESTED_VERSION||version==="0.39.0"});
  if(!config)return result(false,"LOD configuration not loaded");
  if(!v||typeof v!=="object")return result(false,"No NextFloor viewer");
  if(KNOWN_INCOMPATIBLE_VERSIONS.has(version))return result(false,"Known incompatible NextFloor version "+version);

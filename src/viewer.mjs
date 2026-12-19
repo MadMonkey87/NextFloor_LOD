@@ -1,10 +1,10 @@
 import {policyStatus} from "./policy.mjs";
-import {outsideCamera,prepareCamera,watchCamera,stopCamera} from "./adaptive.mjs";
+import {selectedId,outsideCamera,prepareCamera,watchCamera,stopCamera} from "./adaptive.mjs";
 import {VIEW,MODES,normalizeMode,LOG,TESTED_VERSION,has} from "./constants.mjs";
 import {config} from "./configuration.mjs";
 import {blockedViewers,checkCompatibility,patchMethods} from "./compatibility.mjs";
 import {createPackIndex,aliasFurniture,simplifiedParts,meshOf,levelFor,replacementFallback} from "./classification.mjs";
-import {loadingScope,scopedChoice,focusLevel,withParked} from "./scope.mjs";
+import {inspectionTarget,countDecision,loadingScope,scopedChoice,focusLevel,withParked} from "./scope.mjs";
 import {setDemand,enqueueDownload,downloadStatus,reportProgress} from "./downloads.mjs";
 export function errorMessage(e){return e instanceof Error?e.message:String(e);}
 export function rememberBlocked(v,reason,compat=null){
@@ -13,9 +13,14 @@ export function rememberBlocked(v,reason,compat=null){
   blockedViewers.set(v,{ok:false,reason,version:compat?.version??null,testedVersion:TESTED_VERSION,verifiedVersion:false});
  }
 }
+function clearDebug(state){
+ try{state.debugBox?.remove();}catch{}
+ state.debugBox=null;state.onDebug=null;state.debugCounts=null;
+}
 export function disableViewer(v,reason="Manually disabled",rebuildNative=true){
  const state=v?.[VIEW];
  if(!state||state.disabled)return false;
+ clearDebug(state);
  state.disabled=true;state.disposed=true;stopCamera(state);setDemand(state,new Map());
  if(state.rebuildTimer!==null)clearTimeout(state.rebuildTimer);
  if(state.timer!==null)clearTimeout(state.timer);
@@ -58,7 +63,7 @@ export function patchLiveViewer(v,packs,component=null){
  function registerOnly(viewer,packList){
   const b=viewer.building;try{viewer.building=null;return setPacks.call(viewer,packList);}finally{viewer.building=b;}
  }
- // Known synchronous rebuild callers in NextFloor 0.39.0 must retain their
+ // Known synchronous rebuild callers in NextFloor 0.39.6 must retain their
  // immediate semantics (setBuilding calls fit() on the rebuilt geometry).
  function immediately(fn){
   state.immediateDepth++;try{return fn();}finally{state.immediateDepth--;}
@@ -99,6 +104,7 @@ export function patchLiveViewer(v,packs,component=null){
   catch(e){if(state.inRebuild)throw e;recover(this,e,false);return withoutFurniture.call(this,floor,...args);}
  };
  function filteredMeshes(...args){
+  const counts=config.debugOverlay?{}:null,trace=counts?{}:null;
   const restore=[],idMap=new Map(),replacementIds=new Map(),priorities=new Map(),parked=this.parked;
   try{
    for(const fv of this.floors??[]){
@@ -106,7 +112,8 @@ export function patchLiveViewer(v,packs,component=null){
     const keep=[];
     for(const f of withParked(original,parked,state.index)){
      const level=focusLevel(state.scope,f,original);
-     const c=scopedChoice(f,original,state,level);
+     const c=scopedChoice(f,original,state,level,trace);
+     if(counts)countDecision(counts,f,original,state,level,c,trace.base);
      const otherFloor=state.scope.focused&&!state.scope.room&&state.scope.floorId!==original.id;
      function want(id){
       const rank=level==="lod"?2:otherFloor||outsideCamera(state,f,original)?1:0;
@@ -140,6 +147,10 @@ export function patchLiveViewer(v,packs,component=null){
     const replacement=replacementIds.get(m.furnitureId);if(replacement)state.ready.add(replacement);
    }
    state.placed=placed;reportProgress(state);
+   if(counts&&!state.disposed){
+    state.debugCounts=counts;
+    state.onDebug?.();
+   }
    return result;
   }finally{
    if(parked instanceof Map)this.parked=parked;
@@ -153,9 +164,19 @@ export function patchLiveViewer(v,packs,component=null){
  function cancelBatch(){
   if(state.rebuildTimer!==null){clearTimeout(state.rebuildTimer);state.rebuildTimer=null;}
  }
+ function syncInspection(viewer){
+  const inspection=state.inspection;
+  if(!inspection)return false;
+  const id=state.mode==="full"?null:selectedId(viewer);
+  const previous=inspection.target;
+  inspection.id=id;
+  inspection.target=inspectionTarget(viewer,state,id);
+  return previous?.f!==inspection.target?.f||previous?.floor!==inspection.target?.floor;
+ }
  function performRebuild(viewer,args){
   if(state.disposed||viewer.disposed)return;
   state.scope=loadingScope(viewer,state.component);
+  syncInspection(viewer);
   prepareCamera(viewer,state);
   const index=state.index,wasReady=state.ready.size;
   let result;
@@ -177,7 +198,7 @@ export function patchLiveViewer(v,packs,component=null){
   const delay=config.performance.rebuildBatchMs;
   if(state.disposed||this.disposed)return;
   if(!delay||state.immediateDepth||!this.building)return state.rebuildNow(this,...args);
-  // The only unguarded internal rebuild in NextFloor 0.39.0 is the
+  // The only unguarded internal rebuild in NextFloor 0.39.6 is the
   // asynchronous GLB-completion callback. Fixed window, not trailing
   // debounce: sustained loading cannot starve updates indefinitely.
   state.batchedCallbacks++;
@@ -193,7 +214,7 @@ export function patchLiveViewer(v,packs,component=null){
   if(!state.managed)state.mode=on?"details":"full";
   return immediately(()=>setPlain.call(this,state.mode!=="full",...args));
  };
- // Coalesce floor + room changes in a single UI update. No polling or
+ // Coalesce floor, room and selection changes in a single UI update. No polling or
  // rebuilding per camera frame, and no mutation of the original plan.
  function schedule(viewer){
   if(state.queued||!viewer.building||state.disposed)return;
@@ -201,7 +222,10 @@ export function patchLiveViewer(v,packs,component=null){
   queueMicrotask(()=>{
    state.queued=false;if(state.disposed||viewer.disposed||!viewer.building)return;
    try{
-    if(loadingScope(viewer,state.component).key!==state.scope.key){state.rebuildNow(viewer);viewer.invalidate?.();}
+    if(loadingScope(viewer,state.component).key!==state.scope.key||syncInspection(viewer)){
+     state.rebuildNow(viewer);
+     if(!state.disposed)viewer.invalidate?.();
+    }
    }catch(e){
     if(!state.disabled)recover(viewer,e,true);else console.error(LOG,"Native rebuild failed",e);
    }
@@ -212,10 +236,11 @@ export function patchLiveViewer(v,packs,component=null){
   v[method]=function(...args){const r=original.apply(this,args);schedule(this);return r;};
  }
  if(typeof dispose==="function")v.dispose=function(...args){
+  clearDebug(state);
   state.disposed=true;stopCamera(state);setDemand(state,new Map());cancelBatch();if(state.timer)clearTimeout(state.timer);state.timer=null;state.onProgress=null;
   return dispose.apply(this,args);
  };
- watchCamera(v,state);
+ watchCamera(v,state,schedule);
  return true;
  }catch(e){
   if(v[VIEW])disableViewer(v,errorMessage(e),false);else rememberBlocked(v,errorMessage(e),compatibility);
@@ -251,7 +276,7 @@ export function viewerStatus(v){
  const memory=v.renderer?.info?.memory;
  const resources={geometries:memory?.geometries??null,textures:memory?.textures??null};
  const adaptive={policy:policyStatus(s.adaptive?.policy),enabled:config.adaptive.enabled,available:!!s.adaptive?.data,candidates:s.adaptive?.items.size??0,samples:s.adaptive?.samples??0,changes:s.adaptive?.changes??0};
- return {patched:true,adaptive,resources,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
+ return {patched:true,inspection:{enabled:config.inspectSelected,available:!!s.inspection,active:!!s.inspection?.target},preset:config.selection?{...config.selection}:null,adaptive,resources,compatibility:s.compatibility,mode:s.mode,progress:s.progress,downloads:downloadStatus(),rebuilds:{total:s.rebuilds,callbacks:s.batchedCallbacks,coalesced:s.coalescedCallbacks,pending:s.rebuildTimer!==null},scope:s.scope?.key??null,drawCalls:v.renderer?.info?.render?.calls??null,triangles:v.renderer?.info?.render?.triangles??null,floors:counts};
 }
 
 // Copy only known numeric fields and plugin enums. Never include host
@@ -260,7 +285,7 @@ export function redactedStatus(v){
  const s=viewerStatus(v);
  if(!s.patched)return {patched:false};
  const numbers=obj=>Object.fromEntries(Object.entries(obj).filter(([,value])=>Number.isFinite(value)));
- return {patched:true,mode:s.mode,verifiedVersion:s.compatibility.verifiedVersion,
+ return {patched:true,mode:s.mode,inspection:s.inspection,verifiedVersion:s.compatibility.verifiedVersion,
   adaptive:s.adaptive,downloads:numbers(s.downloads),progress:numbers(s.progress),rebuilds:numbers(s.rebuilds),
   resources:numbers(s.resources),render:numbers({drawCalls:s.drawCalls,triangles:s.triangles}),
   floors:s.floors.map(({floor,representations,...counts})=>({...counts,representations}))};

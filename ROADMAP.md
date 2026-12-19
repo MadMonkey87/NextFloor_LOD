@@ -34,6 +34,9 @@ Proposed directions, not committed features or release dates. The main goal is p
 - Acceptance: no oscillation under fluctuating load, and demonstrable benefit on repeatable scenes.
 
 ## 1.4 — configuration and object controls
+
+Release candidate 1.4.0. The local editor supports level assignments, ordered fallback and replacement rules, optional geometry reference checks, config import/export and precedence guidance. Per-object camera thresholds, hold times and opt-outs are available in this candidate. The optional debug overlay groups anonymous representation counts by reason. Named presets support automatic desktop, tablet and phone selection with a browser override. Optional inspection follows the native selection in simplified modes. Live acceptance remains open.
+
 - Visual editor for level assignments, fallback/replacement rules and per-object LOD policies; reuse the existing JSON schema/validation.
 - Provide config import/export and a clear explanation of rule precedence. Keep external JSON usable without the editor.
 - Optional per-device profiles, configurable presets, temporary detailed inspection of selected objects.

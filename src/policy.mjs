@@ -15,8 +15,8 @@ export function policyStatus(policy){
  return {profile,targetFrameMs:budget,step,frameMs,renderMs,changes,
   detailPixels:effectivePixels(policy),downloadLimit:sourceLimit(policy)};
 }
-export function effectivePixels(policy){
- return Math.round(config.adaptive.detailPixels*(1+(policy?.step??0)*0.35));
+export function effectivePixels(policy,base=config.adaptive.detailPixels){
+ return Math.round(base*(1+(policy?.step??0)*0.35));
 }
 export function sourceLimit(policy){
  return Math.max(1,config.performance.maxConcurrentDownloads-(policy?.step??0));

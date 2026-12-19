@@ -3,6 +3,32 @@ import {LOG,STORE,VIEW,PANEL,START,MODES,normalizeMode,lifecycle} from "./consta
 import {parentHost,checkCompatibility,hostVersion} from "./compatibility.mjs";
 import {texts} from "./localization.mjs";
 import {patchLiveViewer,disableViewer,setDisplayMode,errorMessage,rememberBlocked} from "./viewer.mjs";
+function showDebug(el,state){
+ if(!state.debugCounts||state.disposed||el.viewer?.[VIEW]!==state)return;
+ try{
+  const stage=el.renderRoot?.querySelector?.(".nf-stage")??el.shadowRoot?.querySelector?.(".nf-stage");
+  if(!stage?.ownerDocument)return;
+  const t=texts(el),lines=["LOD · "+t.labels[MODES.indexOf(state.mode)]];
+  for(const kind of ["original","native","pack","boxes","replacement","hide"]){
+   const row=state.debugCounts[kind];
+   if(!row)continue;
+   const total=Object.values(row).reduce((sum,n)=>sum+n,0);
+   const reasons=Object.entries(row).map(([reason,n])=>t.debug[reason]+(n===total?"":" "+n));
+   lines.push(t.debug[kind]+" "+total+" · "+reasons.join(", "));
+  }
+  if(lines.length===1)lines.push(t.debug.empty);
+  if(state.debugBox?.parentNode!==stage){
+   state.debugBox?.remove();
+   const box=stage.ownerDocument.createElement("div");
+   box.setAttribute("data-nextfloor-lod-debug","");
+   box.style.cssText="position:absolute;top:10px;left:10px;z-index:11;pointer-events:none;max-width:calc(100% - 20px);box-sizing:border-box;padding:8px 11px;border-radius:8px;background:#101820df;color:#fff;font:12px/1.5 system-ui;font-variant-numeric:tabular-nums;white-space:pre-line;";
+   stage.append(box);
+   state.debugBox=box;
+  }
+  const text=lines.join("\n");
+  if(state.debugBox.textContent!==text)state.debugBox.textContent=text;
+ }catch{/* Optional diagnostics must never disable rendering. */}
+}
 export function showProgress(el,p){
  if(!p||!config.lazyLoading.showProgress)return;
  const stage=el.renderRoot?.querySelector?.(".nf-stage")??el.shadowRoot?.querySelector?.(".nf-stage");
@@ -66,6 +92,10 @@ export function connect(el){
   if(!state.compatibility.version&&hostVersion(el)){
    state.compatibility=checkCompatibility(v,el);
    if(!state.compatibility.ok){disableViewer(v,state.compatibility.reason,true);return false;}
+  }
+  if(config.debugOverlay){
+   state.onDebug=()=>showDebug(el,state);
+   state.onDebug();
   }
   state.component=el;state.onProgress=progress=>showProgress(el,progress);
   state.onDisable=()=>{hideProgress(el);restorePanel(parentPanel(el),state.nativePlain);};

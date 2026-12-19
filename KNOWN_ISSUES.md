@@ -1,9 +1,9 @@
 # Known limitations, integration pitfalls and historical lessons
 
-This file separates observations from unverified risks. Version 1.3.2 is a release candidate; a complete live-HA acceptance run is not recorded here.
+This file separates observations from unverified risks. Version 1.4.0 is a release candidate; a complete live-HA acceptance run is not recorded here.
 
 ## Current limitations
-- NextFloor private viewer methods and DOM controls are not a stable external API. The locally examined frontend is 0.39.0. Other versions are permitted if capabilities match, with unverified status in diagnostics; this is not a compatibility guarantee.
+- NextFloor private viewer methods and DOM controls are not a stable external API. The current reference is [0.39.6](https://github.com/therealMRBK/NextFloor/blob/v0.39.6/frontend/src/viewer/viewer3d.ts). Checks covered source review and isolated viewer methods with a synthetic rebuild. The earlier 0.39.0 reference remains recognized. Other versions are permitted if capabilities match, with unverified status in diagnostics; this is not a compatibility guarantee.
 - Native fallback geometry varies in visual accuracy. Incorrect normals, missing legs, overly simple boxes or inaccurate dimensions in an asset's fallback may require a better pack fallback or a custom geometry/replacement GLB. The plugin is not an automatic mesh simplifier or normal repair tool.
 - Automatic classification is heuristic, based on native types, functional metadata and normalized model/item names. Unknown items default to Details. Explicit rules may be necessary; names alone cannot reliably identify structural geometry.
 - Fallback boxes require valid positive dimensions, coordinates and explicit mount height. Retaining the native representation is preferable to placing an implicitly mounted object at the wrong height.
@@ -11,7 +11,7 @@ This file separates observations from unverified risks. Version 1.3.2 is a relea
 - Asset request queue state is shared. Existing queued jobs are prioritized across viewers by focus and visibility but are not actively cancelled on floor changes. There is no general GPU eviction policy.
 - A downloaded source is not necessarily a rendered model. Progress counts currently wanted unique mesh IDs and tracks actual placement separately from request completion. Malformed GLBs are not retried by the source wrapper; a parser/cached failure may appear delayed rather than failed. The delayed timeout is not an abort deadline.
 - Per-floor diagnostics include scoped choices and parked vehicles. They cannot prove final on-screen visibility or GPU residency. Draw calls and triangles are exposed only when renderer counters are available.
-- Preferences are stored locally using one shared mode key, not synchronized HA settings or per-device profiles. Main-panel controls are patched through private DOM hooks; embedded/custom cards should be tested separately.
+- The mode preference and optional preset override use separate browser storage keys. Device detection is heuristic and may misclassify hybrid devices. Main-panel controls are patched through private DOM hooks; embedded/custom cards should be tested separately.
 - No live browser performance numbers or comprehensive compatibility matrix are available in the baseline. CPU benchmark results should not be presented as live FPS improvements.
 
 ## Historical lessons to preserve

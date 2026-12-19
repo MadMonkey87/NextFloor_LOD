@@ -1,6 +1,6 @@
 import {mock} from "node:test";
 import assert from "node:assert/strict";
-import {configure,patchLiveViewer,disableViewer,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.3.2.js";
+import {configure,patchLiveViewer,disableViewer,viewerStatus,redactedStatus} from "../NextFloor_LOD_v1.4.0.js";
 
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const identity=()=>[1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1];
@@ -115,6 +115,27 @@ function advance(ms){
  mock.timers.tick(ms);
 }
 try{
+ // One camera sample can yield different decisions and hold deadlines.
+ const objects={skip:{enabled:false},small:{detailPixels:20},fast:{detailHoldMs:0},
+  pinned:{detailPixels:1000},bound:{detailPixels:1000}};
+ v=viewer(["normal","skip","small","fast","pinned"].map(id=>model(id)).concat(model("bound",{entity:"demo"})),
+  {...options,detailHoldMs:1200,objects});
+ v.rebuild();
+ advance(1000);
+ zoom(v,40);
+ advance(100);
+ assert.deepEqual(v.models,["normal","skip","small","pinned","bound"]);
+ advance(1199);
+ assert.equal(v.models.length,5);
+ advance(1);
+ assert.deepEqual(v.models,["skip","small","pinned","bound"]);
+ v.dispose();
+ v=viewer([model("small")],{enabled:false,objects});
+ zoom(v,10);
+ v.rebuild();
+ assert.deepEqual(v.models,["small"]);
+ v.dispose();
+
  v=viewer([model("idle")],{enabled:true,detailHoldMs:0,dwellMs:1500});
  v.rebuild();
  for(let i=0;i<8;i++){

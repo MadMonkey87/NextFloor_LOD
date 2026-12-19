@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {configure,patchLiveViewer,redactedStatus,viewerStatus,disableViewer} from "../NextFloor_LOD_v1.3.2.js";
+import {configure,patchLiveViewer,redactedStatus,viewerStatus,disableViewer} from "../NextFloor_LOD_v1.4.0.js";
 
 configure({schemaVersion:1,performance:{maxConcurrentDownloads:1,rebuildBatchMs:0,downloadRetries:0}});
 const floors=["lower","upper"].map((id,i)=>({id:"private-"+id,elevation:i*3,

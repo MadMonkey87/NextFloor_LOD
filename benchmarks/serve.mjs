@@ -4,7 +4,7 @@ import {execFileSync} from "node:child_process";
 
 const baseline=process.argv.includes("--baseline");
 const bundle=baseline?execFileSync("git",["show","35745b559a12d1c533afd9b879e89c3befa76eca:NextFloor_LOD_v1.0.0.js"]):
- readFileSync(new URL("../NextFloor_LOD_v1.3.2.js",import.meta.url));
+ readFileSync(new URL("../NextFloor_LOD_v1.4.0.js",import.meta.url));
 const files=new Map([["/",readFileSync(new URL("./index.html",import.meta.url))],
  ["/scene.mjs",readFileSync(new URL("./scene.mjs",import.meta.url))],["/plugin.js",bundle]]);
 const host=process.argv.includes("--lan")?"0.0.0.0":"127.0.0.1";

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Configuration · NextFloor LOD</title>
+<style>
+body{margin:5vh auto;padding:0 5%;max-width:850px;background:#f3f6f6;color:#153139;font:16px/1.5 system-ui}
+section{background:white;border:1px solid #ccdada;border-radius:14px;padding:1.2rem;margin:1rem 0}
+form,.row,header{display:flex;align-items:center;gap:.7rem;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{margin:0;font-size:1.7rem}
+button,select,input{font:inherit;border:1px solid #9ab2b6;border-radius:7px;background:white;padding:.45rem;color:inherit;max-width:100%;box-sizing:border-box}
+button{cursor:pointer}
+.primary{background:#09665d;color:white;border-color:transparent;padding-inline:1rem}
+button:hover{box-shadow:0 0 0 2px #79c7bb}
+span,#key{flex:1 1 12rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.row{border-top:1px solid #dae4e5;padding:.7rem 0}
+#list{margin-top:1rem}
+#status{overflow-wrap:anywhere}
+.error{color:#a02121}
+small{color:#476368}
+h2{font-size:1.2rem;margin:0}
+dialog{width:min(580px,85vw);border:0;border-radius:14px;color:inherit}
+dialog::backdrop{background:#15313988}
+#ruleForm{display:block}
+#fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:.6rem}
+#fields input{width:100%}
+#fields label{font-size:.9rem}
+#problem,#check{overflow-wrap:anywhere}
+#presetForm{display:block}
+#presetForm fieldset{border:1px solid #ccdada;border-radius:10px;margin:1rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:.7rem}
+#presetForm label{font-size:.9rem}
+#presetForm input,#presetForm select{display:block;width:100%}
+#devices{display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1rem}
+#devices label{max-width:100%}
+#devices select{display:block;width:14rem}
+</style>
+<header><div><small>NextFloor LOD</small><h1>Configuration</h1></div>
+<button class="primary" id="save">Export JSON</button></header>
+<section>
+<p><label><input type="checkbox" id="inspectSelected"> Show the selected item in full detail within the focused area</label></p>
+<p><label><input type="checkbox" id="debugOverlay"> Show anonymous LOD decisions in the viewer</label></p>
+<label>Import configuration <input id="file" type="file" accept=".json"></label>
+<p id="status" role="status">New configuration. Changes stay in this tab until exported.</p>
+<small>Import replaces the current draft. Other configuration settings are preserved on export. Load optional geometry JSON below to check references before export.</small>
+</section>
+<section>
+<header><h2>Device presets</h2><button id="newPreset">Add preset</button></header>
+<p>Choose settings for each device at startup. A coarse pointer uses Phone below 600 CSS pixels on the shorter screen edge, otherwise Tablet. Other pointers use Desktop.</p>
+<div id="devices"></div>
+<div id="presetList"></div>
+<small>Presets override only the settings you specify. Object rules and the saved display mode stay shared.</small>
+</section>
+<dialog id="presetDialog">
+<form id="presetForm">
+<h2>Device preset</h2>
+<p>Leave values blank or choose Inherit to use the base configuration.</p>
+<label>Preset name<input id="presetName" required></label>
+<div id="presetFields"></div>
+<p id="presetError" class="error" role="alert"></p>
+<button class="primary">Save preset</button>
+<button type="button" id="cancelPreset">Cancel</button>
+</form>
+</dialog>
+<section>
+<h2>Level assignments</h2>
+<p>Choose the first mode that shows an item. Higher modes include it too.</p>
+<form id="add">
+<select id="target" aria-label="Match by"></select>
+<input id="key" placeholder="Exact name or ID" aria-label="Name or ID" required>
+<select id="level" aria-label="Minimum mode"></select>
+<button class="primary">Add</button>
+</form>
+<div id="list"></div>
+</section>
+<section>
+<h2>Camera detail by object</h2>
+<p><label><input type="checkbox" id="adaptiveEnabled"> Enable adaptive detail globally in Full mode</label></p>
+<p>Use an exact object ID. Blank values inherit global settings. Smaller pixel thresholds keep detail farther away. Disabling adaptation for an item preserves normal floor and room filtering.</p>
+<form id="adaptiveForm">
+<label>Object ID<br><input name="objectId" required></label>
+<label>Detail threshold (px)<br><input name="detailPixels" type="number" min="8" max="4096"></label>
+<label>Hold time (ms)<br><input name="detailHoldMs" type="number" min="0" max="60000"></label>
+<label><input name="skip" type="checkbox"> Disable for this item</label>
+<button id="applyObject" class="primary">Add</button>
+<button type="reset">Cancel</button>
+</form>
+<p id="adaptiveError" class="error" role="alert"></p>
+<div id="adaptiveList"></div>
+</section>
+<strong>Which assignment wins?</strong>
+<p>Stairs, hole-making items and structural rules come first. Next, the first match wins in this order.</p>
+<p>Object ID → Type → Mesh → Kind → Level rules → Item metadata → Classification default</p>
+<section>
+<h2>Geometry file</h2>
+<p>Optional. Used only to suggest names and check references. Export saves the configuration alone.</p>
+<input id="geometry" aria-label="Geometry JSON" type="file" accept=".json">
+<button id="clear">Clear</button>
+<datalist id="names"></datalist>
+<p id="check" role="status"></p>
+</section>
+<section>
+<header><h2>Box fallbacks</h2><button id="newFallback">Add fallback</button></header>
+<p>Kind-specific geometry takes priority. Otherwise the first matching rule wins. Named geometry overrides box colors. An existing object color takes priority over rule colors.</p>
+<div id="fallbackRules"></div>
+</section>
+<section>
+<header><h2>Replacement models</h2><button id="newMesh">Add replacement</button></header>
+<p>The first matching rule supplies the mesh for an eligible item in a simplified view.</p>
+<div id="meshReplacements"></div>
+</section>
+<dialog id="dialog">
+<form id="ruleForm">
+<h2 id="heading"></h2>
+<p>All conditions must match. Leave every condition blank to match all eligible items. Patterns use regular expressions without delimiters.</p>
+<div id="fields"></div>
+<p id="problem" class="error" role="alert"></p>
+<button class="primary">Save rule</button>
+<button type="button" id="cancel">Cancel</button>
+</form>
+</dialog>
+<script type="module" src="src/editor.mjs"></script>
+</html>

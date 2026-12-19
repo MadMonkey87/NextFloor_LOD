@@ -1,3 +1,4 @@
+import {own} from "./constants.mjs";
 import {createPolicy,effectivePixels,recordFrame} from "./policy.mjs";
 import {pumpDownloads} from "./downloads.mjs";
 import {config} from "./configuration.mjs";
@@ -93,19 +94,20 @@ function sampleCamera(v,state){
   const matrix=projection(data),threshold=effectivePixels(a.policy);
   const offsets=new Map((v.floors??[]).map(fv=>[fv.floor.id,fv.ty??0]));
   a.matrix=matrix;a.offsets=offsets;
-  for(const {floor,f,level,prefetch} of a.candidates){
+  for(const {floor,f,level,prefetch,settings} of a.candidates){
     if(f.id===v.selectedFurniture)continue;
     const base=(floor.elevation??0)+(offsets.get(floor.id)??0);
     const old=a.items.get(f),previous=old?.initial?null:old;
     const factor=previous?(previous.detail?1-band:1+band):1;
     const pixels=projectedPixels(f,base,matrix,data[32],data[33],previous?.detail?0.05:0);
-    let detail=pixels>=threshold*factor;
+    const target=settings?.detailPixels===undefined?threshold:effectivePixels(a.policy,settings.detailPixels);
+    let detail=pixels>=target*factor;
     if(prefetch)detail=detail&&nearby(f,state.scope.room.points,options.prefetchCm/100/factor);
     // Measure the hold from the first request to simplify, even when the
     // model has been detailed for a long time. Returning to detail cancels it.
     let holdUntil=0;
     if(previous&&detail!==previous.detail){
-     if(!detail)holdUntil=previous.holdUntil||now+options.detailHoldMs;
+     if(!detail)holdUntil=previous.holdUntil||now+(settings?.detailHoldMs??options.detailHoldMs);
      const remaining=Math.max(previous.since+options.dwellMs,holdUntil)-now;
      if(remaining>0){
       wait=Math.min(wait,remaining);
@@ -141,10 +143,11 @@ export function prepareCamera(v,state){
  for(const floor of v.building.floors){
   if(state.scope.byFloor.get(floor.id)==="hidden")continue;
   for(const f of floor.furniture??[]){
-   if(!cameraCandidate(f,floor,state.index))continue;
+   const settings=f.id==null?undefined:own(config.adaptive.objects,f.id);
+   if(settings?.enabled===false||!cameraCandidate(f,floor,state.index))continue;
    const level=focusLevel(state.scope,f,floor);
    const prefetch=level==="lod"&&config.adaptive.prefetchCm&&state.scope.room?.points?.length&&state.scope.roomFloor===floor.id&&state.scope.byFloor.get(floor.id)==="focus";
-   if(level==="focus"||prefetch)a.candidates.push({floor,f,level,prefetch});
+   if(level==="focus"||prefetch)a.candidates.push({floor,f,level,prefetch,settings});
   }
  }
  if(!a.candidates.length)releasePolicy(a);
@@ -159,16 +162,28 @@ export function prepareCamera(v,state){
  }
  sampleCamera(v,state);
 }
-export function watchCamera(v,state){
- if(!config.adaptive.enabled||typeof v.render!=="function"||!writable(v,"render")||typeof v.invalidate!=="function"||!v.camera)return;
+export function selectedId(v){
+ try{
+  const id=v.selectedFurniture;
+  if(typeof id==="string")return id||null;
+  return Number.isFinite(id)?id:null;
+ }catch{return null;}
+}
+export function watchCamera(v,state,schedule){
+ if(!(config.adaptive.enabled||config.inspectSelected)||typeof v.render!=="function"||!writable(v,"render")||typeof v.invalidate!=="function")return;
+ const camera=config.adaptive.enabled&&v.camera;
+ if(!camera&&!config.inspectSelected)return;
+ if(config.inspectSelected)state.inspection={id:null,target:null};
  const render=v.render;
  state.descriptors.set("render",Object.getOwnPropertyDescriptor(v,"render"));
- const a=state.adaptive={awaitFit:!v.building,items:new Map(),samples:0,changes:0,last:-Infinity,timer:null};
+ const a=state.adaptive=camera?{awaitFit:!v.building,items:new Map(),samples:0,changes:0,last:-Infinity,timer:null}:null;
  v.render=function(...args){
-  const policy=a.policy;
+  const policy=a?.policy;
   const start=policy?performance.now():0;
   const result=render.apply(this,args);
   const cost=policy?performance.now()-start:0;
+  if(!state.disposed&&state.inspection&&state.mode!=="full"&&state.inspection.id!==selectedId(this))schedule(this);
+  if(!a)return result;
   const firstFit=a.awaitFit;
   a.awaitFit=false;
   if(!state.disposed&&!a.failed&&state.mode==="full"&&this.building&&a.candidates?.length){
@@ -196,6 +211,7 @@ export function outsideCamera(state,f,floor){
  return projectedPixels(f,(floor.elevation??0)+(a.offsets.get(floor.id)??0),a.matrix,a.data[32],a.data[33],0)===0;
 }
 export function stopCamera(state){
+ state.inspection=null;
  const a=state.adaptive;
  if(a){clearTimeout(a.timer);a.items.clear();a.candidates=[];a.building=null;a.index=null;state.adaptive=null;releasePolicy(a);}
 }

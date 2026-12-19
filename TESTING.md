@@ -12,13 +12,15 @@ npm run benchmark
 
 There are no npm dependencies. CI runs the build, verifies generated JS/schema files have not drifted, runs tests and runs the benchmark on Node 22 and 24. In a Git checkout, inspect `git diff` after building. The generated distribution file must reflect the checked-in source.
 
-Regression test coverage includes validated config, classification, fallback geometry, scope, controls and localization, installation, request retries, synchronous operation and rollback. Read the actual tests before changing assumptions. The synthetic benchmark covers classification and box construction only.
+Regression test coverage includes validated config, classification, fallback geometry, scope, controls and localization, installation, request retries, synchronous operation and rollback. Read the actual tests before changing assumptions. The synthetic benchmark covers classification, box construction and a simulated adaptive policy replay.
 
 ## Live setup
 
+Target NextFloor 0.39.6 for 1.4.0 acceptance. Confirm the actual frontend version in diagnostics. The isolated method checks do not cover the live panel, renderer or GLB parser.
+
 Use a test Home Assistant installation or a disposable NextFloor demo plan made with synthetic identifiers. Do not experiment on the only production plan. Record plugin version, actual NextFloor frontend version, browser/device and test date.
 - First run NextFloor natively without the plugin and record baseline behavior.
-- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.3.2.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
+- Copy the standalone JS from the build to HA's /config/www/. Confirm that /local/NextFloor_LOD_v1.4.0.js returns the expected file in the browser. Disable previous plugin versions before enabling it in NextFloor.
 - Start with no optional config files, then add copies of the example JSON with the .example suffix removed. Use separate test config for overrides. Missing optional files (404/410) are permitted; invalid JSON/schema/network errors should not silently produce a partially configured viewer.
 - Hard-reload with fresh browser cache for cold-load cases. Verify both desktop and a slower mobile device where possible.
 - Do not assume registration success implies the rendering hook is active: inspect `NextFloorLODStatus()` and the actual scene.
@@ -27,6 +29,10 @@ Use a test Home Assistant installation or a disposable NextFloor demo plan made 
 
 | Case | Expected result |
 | --- | --- |
+| Temporary inspection | With `inspectSelected` on, select a simplified item and a replacement in turn. Verify the original mesh request, selection retention, previous fallback restoration and unchanged mode. Clear selection, change room and floor, check Full with adaptive enabled and test rollback while a model is loading. Repeat with the option off. |
+| Device presets | Map a phone and tablet to different presets. Verify the active preset and download limit after reload, rotate without switching, then set and clear a browser override. Confirm the saved mode survives and the redacted export omits preset names. |
+| Debug overlay | Enable `debugOverlay` with progress off. Verify anonymous counts on mode, room, zoom and replacement changes. Check that camera gestures still work, the progress bar can coexist, and disable/dispose removes the overlay. |
+| Per-object camera settings | In adaptive Full, compare equally sized, eligible models with different pixel thresholds, a zero hold and an opt-out. Check zoom, room switches and selection. Disable adaptation globally and verify normal Full behavior. |
 | Four modes | Floorplan retains architecture/fixed fixtures, Furniture adds only eligible furniture, Details adds eligible accessories/devices, Full uses originals within focus. |
 | Cold load in Floorplan/Furniture | Selected mode persists and excluded custom GLBs are not fetched unnecessarily; no flash of the full room. Native/structural exceptions are allowed. Check the Network panel. |
 | Cold load in Full | Eligible details appear as ready, with intended fallback geometry while loading. |

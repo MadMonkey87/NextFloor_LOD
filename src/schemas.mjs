@@ -13,14 +13,14 @@ const ruleMatch={floor:nonempty,kind:nonempty,id:nonempty,type:nonempty,
   idPattern:{type:"string",format:"regex"},excludeIdPattern:{type:"string",format:"regex"},
   typePattern:{type:"string",format:"regex"},meshPattern:{type:"string",format:"regex"}};
 const rulesArray=items=>({type:"array",items});
-export const CONFIG_SCHEMA={
- $schema:schemaBase,title:"NextFloor LOD configuration v1",description:"Optional configuration for NextFloor_LOD.",
- ...object({
-  $schema:{type:"string",description:"Optional editor schema URI."},
-  schemaVersion:{const:1},language:{enum:["auto","de","en"],default:"auto"},
-  classification:{enum:["auto","explicit"],description:"Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."},
+const tuning={
   adaptive:object({
    enabled:bool(false,"Adapt static models in Full mode to the camera."),
+   objects:mapOf(object({
+    enabled:{type:"boolean",description:"Set false to skip camera adaptation for this object ID. Global adaptive mode must still be enabled."},
+    detailPixels:{type:"integer",minimum:8,maximum:4096,description:"Override the base projected size in CSS pixels."},
+    detailHoldMs:{type:"integer",minimum:0,maximum:60000,description:"Override the delay before simplifying this object in milliseconds."}
+   })),
    profile:{enum:["off","auto","desktop","mobile"],default:"off",description:"Optional frame budget policy in adaptive Full mode."},
    targetFrameMs:integer(0,100,0,"Override the profile budget in milliseconds. Zero uses the profile default."),
    detailPixels:integer(8,4096,96,"Target projected model size in CSS pixels."),
@@ -42,6 +42,19 @@ export const CONFIG_SCHEMA={
    downloadRetries:integer(0,3,1,"Additional attempts for a failed source request, before NextFloor caches failure."),
    retryDelayMs:integer(0,10000,500,"Initial delay before retry; doubles for each subsequent attempt.")
   }),
+};
+const {objects:objectPolicies,...presetAdaptive}=tuning.adaptive.properties;
+export const CONFIG_SCHEMA={
+ $schema:schemaBase,title:"NextFloor LOD configuration v1",description:"Optional configuration for NextFloor_LOD.",
+ ...object({
+  $schema:{type:"string",description:"Optional editor schema URI."},
+  schemaVersion:{const:1},language:{enum:["auto","de","en"],default:"auto"},
+  inspectSelected:bool(false,"Temporarily show the selected in-focus item in original detail in simplified modes."),
+  debugOverlay:bool(false,"Show anonymous representation counts and reasons in the viewer."),
+  classification:{enum:["auto","explicit"],description:"Auto classifies unassigned items by name and metadata; explicit uses assignments and configured rules, defaulting unassigned items to details."},
+  ...tuning,
+  presets:mapOf(object({...tuning,adaptive:object(presetAdaptive)})),
+  devicePresets:object({desktop:nonempty,tablet:nonempty,phone:nonempty}),
   objectLevels:mapOf(mode),typeLevels:mapOf(mode),meshLevels:mapOf(mode),kindLevels:mapOf(mode),
   kindByType:mapOf(nonempty),kindByMesh:mapOf(nonempty),
   structuralRules:rulesArray(object(ruleMatch)),
@@ -97,8 +110,17 @@ export function validateValue(value,schema,path="$"){
   }
  }
 }
-export function validateConfiguration(c,g){
+export function validateConfig(c){
  validateValue(c,CONFIG_SCHEMA,"config");
+ for(const name of Object.keys(c.presets??{})){
+  if(!name.trim()||/[\r\n]/.test(name))throw Error("config.presets: expected a nonblank single-line name");
+ }
+ for(const [device,name] of Object.entries(c.devicePresets??{})){
+  if(!Object.hasOwn(c.presets??{},name))throw Error("config.devicePresets."+device+": unknown preset");
+ }
+}
+export function validateConfiguration(c,g){
+ validateConfig(c);
  validateValue(g,GEOMETRY_SCHEMA,"geometry");
  for(const [i,r] of (c.fallbackRules??[]).entries()){
   if(r.geometry&&!Object.hasOwn(g.geometries,r.geometry))throw Error("config.fallbackRules["+i+"].geometry: Unknown LOD geometry: "+r.geometry);

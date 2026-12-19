@@ -1,6 +1,6 @@
 import {config} from "./configuration.mjs";
 import {unversioned} from "./constants.mjs";
-import {meshOf,safe,choose,architectural,inferredStructure} from "./classification.mjs";
+import {assignedLevel,meshOf,safe,choose,architectural,inferredStructure} from "./classification.mjs";
 // Determine the requested view before the first geometry build, not from
 // camera animation or per-frame visibility (which would load outgoing floors).
 function inside(x,z,pts){
@@ -60,8 +60,27 @@ function deferredChoice(f,index){
  if(safe(f))return {kind:"boxes"};
  return {kind:"native"};
 }
-export function scopedChoice(f,floor,state,scope=focusLevel(state.scope,f,floor)){
+// Native selection carries only an ID. Ignore ambiguous IDs rather than
+// revealing multiple models. Resolve on changes, never on camera frames.
+export function inspectionTarget(viewer,state,id){
+ if(id===null||state.mode==="full")return null;
+ let target=null;
+ for(const floor of viewer.building?.floors??[]){
+  for(const f of floor.furniture??[]){
+   if(f.id!==id)continue;
+   if(target)return null;
+   target={f,floor};
+  }
+ }
+ if(!target||focusLevel(state.scope,target.f,target.floor)!=="focus")return null;
+ const kind=choose(target.f,target.floor,state.index,state.mode).kind;
+ return kind==="original"||kind==="native"?null:target;
+}
+export function scopedChoice(f,floor,state,scope=focusLevel(state.scope,f,floor),trace=null){
+ const target=state.inspection?.target;
+ if(target&&scope==="focus"&&target.f.id===f.id&&target.floor.id===floor.id)return {kind:"original",inspection:true};
  const c=choose(f,floor,state.index,state.mode);
+ if(trace)trace.base=c.kind;
  if(c.kind==="hide")return c;
  // Fixed construction stays original wherever its floor is visible. Hidden
  // floors don't request GLBs; their native geometry remains available.
@@ -72,6 +91,30 @@ export function scopedChoice(f,floor,state,scope=focusLevel(state.scope,f,floor)
  if(scope==="focus")return c;
  if(c.kind==="replacement"||c.kind==="original")return deferredChoice(f,state.index);
  return c;
+}
+// Only fixed categories and counts leave the placement pass. No object
+// references, identifiers, matching expressions or floor names are retained.
+export function countDecision(counts,f,floor,state,level,choice,base){
+ let kind=choice.kind,reason="mode";
+ if(level==="hidden"||kind==="structural-hidden"){
+  kind="hide";reason="scope";
+ }else if(choice.inspection)reason="inspection";
+ else if(kind==="replacement"){
+  if(state.ready.has(choice.replacement.mesh))reason="override";
+  else{
+   reason="pending";
+   kind=state.index.byMesh.has(meshOf(f,state.index))||state.index.byType.has(f.type)?"pack":safe(f)?"boxes":"hide";
+  }
+ }else if(kind==="hide"){
+  if(assignedLevel(f,floor,state.index)!==undefined)reason="override";
+ }else if(state.adaptive?.items.get(f)?.override)reason="camera";
+ else if(architectural(f,floor,state.index)||kind==="original"&&inferredStructure(f,state.index))reason="structure";
+ else if(level==="lod"&&kind!==base)reason="scope";
+ else if(kind==="original"&&state.mode!=="full")reason="missing";
+ else if(state.mode==="full"&&config.adaptive.enabled&&Object.hasOwn(config.adaptive.objects,f.id)&&config.adaptive.objects[f.id].enabled===false)reason="override";
+ else if(assignedLevel(f,floor,state.index)!==undefined)reason="override";
+ const row=counts[kind]??={};
+ row[reason]=(row[reason]??0)+1;
 }
 // NextFloor generates parked cars internally. Add them to the temporary
 // mesh list ourselves, so a parked car cannot bypass the focus filter.

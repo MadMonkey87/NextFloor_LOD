@@ -2,10 +2,14 @@ import {config} from "./configuration.mjs";
 import {parentHost} from "./compatibility.mjs";
 // UI follows the Home Assistant language (or browser language).
 const TEXT={
- de:{labels:["Grundriss","Möbel","Details","Full"],display:"Darstellung",
+ de:{debug:{native:"Nativ",original:"Original",pack:"Paket",boxes:"Boxen",replacement:"Ersatz",hide:"Ausgeblendet",
+  mode:"Modus",scope:"Etage/Raum",camera:"Kamera",inspection:"Auswahl",structure:"Bauwerk",override:"Vorgabe",missing:"Kein sicherer Ersatz",pending:"Ersatz ausstehend",empty:"Keine Objekte"},
+  labels:["Grundriss","Möbel","Details","Full"],display:"Darstellung",
   hint:"Grundriss / Möbel-LOD / Zubehör-LOD / Originalmodelle",progress:"3D-Modelle laden",models:"3D-Modelle",
   loaded:"Geladene 3D-Modelle",unavailable:"nicht verfügbar",delayed:"noch offen",fallback:"LOD deaktiviert – native Ansicht aktiv"},
- en:{labels:["Floor plan","Furniture","Details","Full"],display:"Display",
+ en:{debug:{native:"Native",original:"Original",pack:"Pack",boxes:"Boxes",replacement:"Replacement",hide:"Hidden",
+  mode:"Mode",scope:"Floor/room",camera:"Camera",inspection:"Selection",structure:"Structure",override:"Override",missing:"No safe fallback",pending:"Replacement pending",empty:"No objects"},
+  labels:["Floor plan","Furniture","Details","Full"],display:"Display",
   hint:"Floor plan / furniture LOD / accessory LOD / original models",progress:"Loading 3D models",models:"3D models",
   loaded:"Loaded 3D models",unavailable:"unavailable",delayed:"still pending",fallback:"LOD disabled – native view active"}
 };

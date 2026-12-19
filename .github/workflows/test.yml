@@ -14,6 +14,6 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
       - run: npm run build
-      - run: git diff --exit-code -- NextFloor_LOD_v1.3.2.js schemas/
+      - run: git diff --exit-code -- NextFloor_LOD_v1.4.0.js schemas/
       - run: npm test
       - run: npm run benchmark
